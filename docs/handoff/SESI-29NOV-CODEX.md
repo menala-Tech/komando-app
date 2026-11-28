@@ -23,7 +23,8 @@
 
 - `node scripts/test-sheet-schema.cjs`: PASS (kolom No, tab legacy, lookup
   Pengurus, kolom nomor bisnis Peraturan, periode teks/Date, routing Bike/Car,
-  validasi fail-closed, duplikasi, dan role anggota ditolak).
+  validasi fail-closed untuk anggota/periode rusak, duplikasi, dan role anggota
+  ditolak).
 - `npx tsc --noEmit`: PASS.
 - Sesudah penambahan tab riwayat/CSV dan pratinjau Drive: `npx tsc --noEmit`
   tetap PASS; UI tambahan belum bisa diuji end-to-end pada preview sampai env
@@ -41,19 +42,27 @@
   200, konsol browser tanpa error. Di lebar 390 px dan 1440 px tidak ditemukan
   overflow horizontal. Form simpan tidak dikirim.
 - Screenshot Ketua 1440 px dan 390 px: `ketua-desktop.png`, `ketua-mobile.png`.
-- Build Next.js terisolasi tidak selesai: Turbopack diam pada kompilasi lebih
-  dari 90 detik, lalu dihentikan. Tidak ada lint script mandiri.
-- Vercel preview untuk head branch berstatus READY dan GitHub checks sukses,
-  tetapi `/api/gas` Preview gagal HTTP 500 karena `GAS_WEB_APP_URL` tidak
-  tersedia saat runtime. Handoff hanya mengizinkan pembacaan setelan Vercel;
-  perlu owner mengisi/memperbaiki env Preview agar alur preview bisa diuji.
+- Build Next.js terisolasi dengan `npx next build --webpack` lulus; percobaan
+  Turbopack sebelumnya macet. `npx tsc --noEmit` juga lulus; tidak ada lint
+  script mandiri.
+- Preview terbaru untuk commit `607b074` berstatus READY. GET `/api/gas`
+  mengembalikan `gasUrlConfigured:false`, sehingga POST proxy tidak dapat
+  berjalan sampai owner mengisi/memperbaiki env Preview. Nilai env tidak dibaca
+  atau diubah.
 
 ## Temuan yang masih perlu tindak lanjut
 
 - Pada akun sesi uji, riwayat menampilkan bukti Oktober dan November sebagai
   DIVERIFIKASI, tetapi November masih dianggap belum lunas oleh `cekStatusIuran`
-  dan `getListBelumBayar`. Kedua bukti dipertahankan. Jangan centang, menghapus,
-  atau mengubah baris produksi sebelum pemilik memastikan rekonsiliasinya.
+  dan `getListBelumBayar`. Pemeriksaan baca-saja menemukan Bukti November
+  tersimpan sebagai tanggal (cell `Bukti!F2`, tampilan “November 2026”) dan
+  statusnya DIVERIFIKASI, tetapi log verifikasinya merekam `bulan:-1`; checkbox
+  November di `Iuran_Bike` masih FALSE sementara Oktober TRUE. Ini mengaitkan
+  ketidaksesuaian dengan verifikasi lama yang tidak mengenali periodenya; log
+  tidak cukup untuk menetapkan versi kode atau pelaku penyebab. Kode aktif kini
+  menolak approval bila periode tidak dikenali, dan uji lokal memastikan bukti
+  tetap PENDING untuk periode rusak. Bukti dan checkbox produksi tidak disentuh;
+  rekonsiliasi tetap menunggu pemilik.
 - E2E tulis daftar anggota, upload foto/bukti, verifikasi baru, nonaktifkan,
   upload acara, edit peraturan, dan rebuild cache belum dilakukan karena target
   merupakan data produksi dan tidak tersedia staging/cleanup aman. Smoke test

@@ -67,7 +67,13 @@ const sheets = new Map([
   ["ConfigLegacy", new MockSheet("ConfigLegacy", [["Key", "Value", "Keterangan"], ["namaKomunitas", "LEGACY", ""]])],
   ["Pengurus", new MockSheet("Pengurus", [["No", "ID Anggota", "Jabatan"], [1, "K-PENGURUS", "Ketua Umum"]])],
   ["Peraturan", new MockSheet("Peraturan", [["No", "No", "Judul", "Isi", "UpdatedAt", "UpdatedBy"], [1, 42, "Judul", "Isi", "", ""]])],
-  ["Bukti", new MockSheet("Bukti", [["No", ...schemas.Bukti.headers], buktiRow(1, "K-BIKE", "Bike", "November 2026", "B-1"), buktiRow(2, "K-CAR", "Car", new Date(2026, 10, 1), "B-2"), buktiRow(3, "MISSING", "Bike", "November 2026", "B-3")])],
+  ["Bukti", new MockSheet("Bukti", [
+    ["No", ...schemas.Bukti.headers],
+    buktiRow(1, "K-BIKE", "Bike", "November 2026", "B-1"),
+    buktiRow(2, "K-CAR", "Car", new Date(2026, 10, 1), "B-2"),
+    buktiRow(3, "MISSING", "Bike", "November 2026", "B-3"),
+    buktiRow(4, "K-BIKE", "Bike", "periode rusak", "B-4"),
+  ])],
   ["Iuran_Bike", new MockSheet("Iuran_Bike", [["No", ...schemas.Iuran_Bike.headers], mkIuran("K-BIKE")])],
   ["Iuran_Car", new MockSheet("Iuran_Car", [["No", ...schemas.Iuran_Car.headers], mkIuran("K-CAR")])],
 ]);
@@ -120,10 +126,14 @@ assert.equal(sheets.get("Bukti").value(3, 9), "DIVERIFIKASI");
 const missing = context.verifyBukti_({ buktiId: "B-3", action: "APPROVE" }, "session");
 assert.equal(missing.ok, false, "missing iuran member fails closed");
 assert.equal(sheets.get("Bukti").value(4, 9), "PENDING", "failed routing leaves proof pending");
+const invalidPeriod = context.verifyBukti_({ buktiId: "B-4", action: "APPROVE" }, "session");
+assert.equal(invalidPeriod.ok, false, "unrecognized period fails closed");
+assert.equal(sheets.get("Bukti").value(5, 9), "PENDING", "invalid period leaves proof pending");
+assert.equal(sheets.get("Iuran_Bike").value(2, 13), false, "invalid period does not tick a month");
 const duplicate = context.verifyBukti_({ buktiId: "B-1", action: "APPROVE" }, "session");
 assert.equal(duplicate.ok, false, "duplicate verification is rejected");
 context.verifySession_ = () => ({ idAnggota: "K-ANGGOTA", role: "anggota" });
 assert.throws(() => context.verifyBukti_({ buktiId: "B-3", action: "APPROVE" }, "member-session"), /FORBIDDEN/);
 assert.equal(sheets.get("Bukti").value(4, 9), "PENDING", "server rejects member role without writing");
 
-console.log("PASS: No-column mapping, legacy mapping, Pengurus lookup, Peraturan business No, text/Date period parsing, Bike/Car routing, missing-row fail-closed, duplicate verify.");
+console.log("PASS: No-column mapping, legacy mapping, Pengurus lookup, Peraturan business No, text/Date period parsing, Bike/Car routing, missing-row and invalid-period fail-closed, duplicate verify.");

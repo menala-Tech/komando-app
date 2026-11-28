@@ -40,7 +40,7 @@ komando-app/
 
 ### 2.2 Spreadsheet Master
 - **`KOMANDO_MASTER`** — ID dicatat di `docs/RESOURCES.md` setelah dibuat
-- **16 tab** (lihat `docs/ARSITEKTUR.md` bagian Sheet)
+- **18 tab** termasuk `Readme` (lihat `docs/ARSITEKTUR.md` bagian Sheet)
 
 ### 2.3 GAS Backend
 - **Project:** `KOMANDO_GAS_BACKEND` (standalone, clasp-managed)

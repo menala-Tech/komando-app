@@ -18,18 +18,20 @@
 - Production `/ketua` dan `/admin` lulus pemeriksaan baca; layar Ketua desktop
   dan mobile tersimpan pada `docs/handoff/ketua-desktop.png` dan
   `docs/handoff/ketua-mobile.png`. `/anggota/bayar` terbuka.
-- Vercel preview terbaru untuk commit branch `07000e2` berstatus READY dan
-  checks GitHub `Vercel` serta `Devin Review` sukses. Namun `/api/gas` pada
-  preview membalas HTTP 500 `GAS_WEB_APP_URL belum di-set di env`; nilainya
-  tidak dibaca atau diubah. Preview end-to-end tetap perlu env Preview yang
-  benar dari pemilik project.
+- Vercel preview terbaru untuk commit `607b074` berstatus READY. Pemeriksaan
+  GET `/api/gas` di deployment itu mengembalikan `gasUrlConfigured:false`;
+  env tidak dibaca atau diubah. Preview end-to-end tetap perlu `GAS_WEB_APP_URL`
+  diisi/diperbaiki oleh pemilik project.
 - Temuan live: riwayat menunjukkan bukti Oktober dan November berstatus
   DIVERIFIKASI, tetapi `cekStatusIuran` dan `getListBelumBayar` masih menganggap
-  November belum lunas untuk sesi yang diuji. Data tidak diubah; baris bukti
-  dipertahankan. Perlu rekonsiliasi oleh pemilik sebelum tindakan pada Sheet.
-- Build Next terisolasi macet pada “Creating an optimized production build”
-  tanpa keluaran selama lebih dari 90 detik dan dihentikan. `npx tsc --noEmit`
-  lulus; tidak ada script lint terpisah di `frontend/package.json`.
+  November belum lunas untuk sesi yang diuji. Bukti November tersimpan sebagai
+  tanggal dan tampak “November 2026”; log verifikasi lama untuk baris itu
+  mencatat `bulan:-1`, sedangkan checkbox November masih FALSE dan Oktober TRUE.
+  Kode verifikasi saat ini menolak periode yang tidak dikenal. Data produksi
+  tidak diubah; pemilik perlu memutuskan rekonsiliasi checkbox.
+- Build terisolasi `npx next build --webpack` berhasil; percobaan build dengan
+  Turbopack sebelumnya macet. `npx tsc --noEmit` lulus; tidak ada script lint
+  terpisah di `frontend/package.json`.
 - Tidak ada transaksi baru, upload, persetujuan, perubahan status anggota,
   atau perubahan sharing Drive pada smoke test sesi ini.
 
@@ -49,7 +51,7 @@
 - [x] Backend GAS: 10 .gs + manifest + container-bound ke KOMANDO_MASTER
 - [x] Mockup HTML live di `http://localhost:5174/`
 - [x] Drive folder `Komando/` + 9 subfolder
-- [x] Spreadsheet `KOMANDO_MASTER` + 16 tab + 29 default config + PASSWORD_SALT + 3 trigger
+- [x] Spreadsheet `KOMANDO_MASTER` + 18 tab (termasuk Readme) + 29 default config + PASSWORD_SALT + 3 trigger
 - [x] Web App deployed & tested (health + getConfig OK)
 - [x] Frontend Next.js 16 + Tailwind v4 + 3 fonts
 - [x] Login page premium (foto Ketua asli + banner Logo Bersama asli)

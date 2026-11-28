@@ -30,7 +30,7 @@ deployment Web App yang sama pada versi @27 (`MYBUILD-29NOV-V5-NO-COLS`).
                                  ┌──────────────┐
                                  │ KOMANDO      │
                                  │ MASTER       │
-                                 │ (16 tab)     │
+                                 │ (18 tab)     │
                                  └──────┬───────┘
                                         │ DriveApp API
                                         ▼
@@ -40,27 +40,28 @@ deployment Web App yang sama pada versi @27 (`MYBUILD-29NOV-V5-NO-COLS`).
                                  └──────────────┘
 ```
 
-## Spreadsheet KOMANDO_MASTER (17 tab)
+## Spreadsheet KOMANDO_MASTER (18 tab, termasuk Readme dokumentasi)
 
 | # | Tab | Fungsi |
 |---|---|---|
-| 1 | `Config` | Key-value settings (nominal iuran, no WA, template, dll) — editable live |
-| 2 | `Antrean` | Calon anggota menunggu review admin/ketua |
-| 3 | `Anggota_Bike` | Driver R2 aktif. Kolom J = `Password` plaintext tersinkron PWA↔Sheet (sejak 28 Nov 2026) — sheet **wajib Restricted** |
-| 4 | `Anggota_Car` | Driver R4 aktif. Skema sama dengan Bike |
-| 5 | `Iuran_Bike` | Grid 12 bulan × anggota R2 (checkbox lunas) |
-| 6 | `Iuran_Car` | Grid 12 bulan × anggota R4 |
-| 7 | `Bukti` | Log upload bukti (60 hari aktif, lebih tua → Bukti_Archive) |
-| 8 | `Keuangan` | Pemasukan + pengeluaran komunitas |
-| 9 | `Peraturan` | Aturan komunitas editable dari PWA Ketua |
-| 10 | `Acara` | Poster acara + tgl mulai-selesai (upload dari PWA Ketua) |
-| 11 | `Log` | Audit semua aksi (90 hari aktif) |
-| 12 | `Token` | Session JWT-like + token form daftar (TTL 7 hari) |
-| 13 | `Dashboard_Cache` | Snapshot stat untuk dashboard instant |
-| 14 | `Arsip_Anggota` | Anggota NONAKTIF/KELUAR >30 hari |
-| 15 | `Bukti_Archive` | Bukti >60 hari |
-| 16 | `Log_Archive` | Log >90 hari |
-| 17 | `Pengurus` | Mapping idAnggota → jabatan display di kartu/profil (tidak memengaruhi autentikasi) |
+| 1 | `Readme` | Panduan tab dan cara memakai spreadsheet |
+| 2 | `Config` | Key-value settings (nominal iuran, no WA, template, dll) — editable live |
+| 3 | `Antrean` | Calon anggota menunggu review admin/ketua |
+| 4 | `Pengurus` | Mapping idAnggota → jabatan display di kartu/profil (tidak memengaruhi autentikasi) |
+| 5 | `Anggota_Bike` | Driver R2 aktif. Berisi data akun; akses mengikuti sharing workbook |
+| 6 | `Anggota_Car` | Driver R4 aktif. Skema sama dengan Bike |
+| 7 | `Iuran_Bike` | Grid 12 bulan × anggota R2 (checkbox lunas) |
+| 8 | `Iuran_Car` | Grid 12 bulan × anggota R4 |
+| 9 | `Bukti` | Log upload bukti (60 hari aktif, lebih tua → Bukti_Archive) |
+| 10 | `Keuangan` | Pemasukan + pengeluaran komunitas |
+| 11 | `Peraturan` | Aturan komunitas editable dari PWA Ketua |
+| 12 | `Acara` | Poster acara + tgl mulai-selesai (upload dari PWA Ketua) |
+| 13 | `Log` | Audit semua aksi (90 hari aktif) |
+| 14 | `Token` | Session JWT-like + token form daftar (TTL 7 hari) |
+| 15 | `Dashboard_Cache` | Snapshot stat untuk dashboard instant |
+| 16 | `Arsip_Anggota` | Anggota NONAKTIF/KELUAR >30 hari |
+| 17 | `Bukti_Archive` | Bukti >60 hari |
+| 18 | `Log_Archive` | Log >90 hari |
 | + | `Backup_Iuran_YYYYMM_Bike/Car` | Dibuat dinamis tiap tgl 1 oleh `snapshotIuranBulanLalu_` (snapshot bulan lalu) |
 
 ## Struktur Folder Drive
