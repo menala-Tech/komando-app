@@ -15,7 +15,9 @@
   Aset ditempatkan di folder `Komando/Aset` yang sudah ada. Placeholder kontak,
   rekening, WhatsApp, dan whitelist tidak disentuh.
 - Admin menampilkan tautan bukti dan draf WhatsApp inline; tidak ada pesan WA
-  yang dikirim otomatis.
+  yang dikirim otomatis. UI lokal juga menambahkan tab riwayat bukti admin
+  (khusus role admin), filter, total terverifikasi, CSV, dan iframe pratinjau
+  Drive; Ketua dapat mengunduh riwayat kasnya ke CSV.
 
 ## Bukti uji
 
@@ -23,6 +25,9 @@
   Pengurus, kolom nomor bisnis Peraturan, periode teks/Date, routing Bike/Car,
   validasi fail-closed, duplikasi, dan role anggota ditolak).
 - `npx tsc --noEmit`: PASS.
+- Sesudah penambahan tab riwayat/CSV dan pratinjau Drive: `npx tsc --noEmit`
+  tetap PASS; UI tambahan belum bisa diuji end-to-end pada preview sampai env
+  `GAS_WEB_APP_URL` tersedia.
 - Production GAS push berisi 11 file `.gs` yang dilacak; file `.js` duplikat
   tidak ikut. Deployment ID yang sama diperbarui ke @27 dengan signature
   `MYBUILD-29NOV-V5-NO-COLS`; `clasp deployments` mengonfirmasi @27 dan endpoint

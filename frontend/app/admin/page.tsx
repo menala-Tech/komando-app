@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import KomandoSharedLogos from "../KomandoSharedLogos";
+import RiwayatAdmin from "./RiwayatAdmin";
 import {
   callGas,
   konfirmasiAntrean,
@@ -12,10 +13,24 @@ import {
 } from "@/lib/gas";
 
 type AntreanRow = { requestId: string; nama: string; wa: string; jenis: string };
+type AdminTab = "antrean" | "bukti" | "riwayat";
+
+function drivePreviewUrl(fileUrl: string) {
+  try {
+    const url = new URL(fileUrl);
+    if (url.hostname !== "drive.google.com") return null;
+    const pathId = url.pathname.match(/\/file\/d\/([A-Za-z0-9_-]+)/)?.[1];
+    const fileId = pathId || url.searchParams.get("id");
+    return fileId ? `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/preview` : null;
+  } catch {
+    return null;
+  }
+}
 
 export default function AdminPage() {
   const router = useRouter();
-  const [session, setSession] = useState<{ id: string; token: string } | null>(null);
+  const [session, setSession] = useState<{ id: string; token: string; role: string } | null>(null);
+  const [tab, setTab] = useState<AdminTab>("antrean");
 
   const [antrean, setAntrean] = useState<AntreanRow[] | null>(null);
   const [antreanErr, setAntreanErr] = useState<string | null>(null);
@@ -39,7 +54,7 @@ export default function AdminPage() {
         router.push("/anggota");
         return;
       }
-      setSession({ id, token });
+      setSession({ id, token, role });
       refresh(token);
     } catch {
       router.push("/login");
@@ -163,7 +178,14 @@ export default function AdminPage() {
           </div>
         )}
 
-        <div className="kc-panel" style={{ marginTop: 16 }}>
+        <div className="ketua-tabs" role="tablist" aria-label="Menu Admin">
+          {([ ["antrean", "Antrean"], ["bukti", "Verifikasi"] ] as const).map(([key, label]) => (
+            <button key={key} type="button" role="tab" aria-selected={tab === key} className="kc-role-button" onClick={() => setTab(key)}>{label}</button>
+          ))}
+          {session.role === "admin" && <button type="button" role="tab" aria-selected={tab === "riwayat"} className="kc-role-button" onClick={() => setTab("riwayat")}>Riwayat bukti</button>}
+        </div>
+
+        {tab === "antrean" && <div className="kc-panel" style={{ marginTop: 16 }}>
           <h2>Antrean pendaftaran</h2>
           {antrean === null && !antreanErr && <p>Memuat antrean…</p>}
           {antreanErr && (
@@ -208,9 +230,9 @@ export default function AdminPage() {
               ))}
             </ul>
           )}
-        </div>
+        </div>}
 
-        <div className="kc-panel" style={{ marginTop: 16 }}>
+        {tab === "bukti" && <div className="kc-panel" style={{ marginTop: 16 }}>
           <h2>Bukti bayar pending</h2>
           {bukti === null && !buktiErr && <p>Memuat bukti…</p>}
           {buktiErr && <p className="kc-notice" role="alert">{buktiErr}</p>}
@@ -240,11 +262,18 @@ export default function AdminPage() {
                       {b.nominal.toLocaleString("id-ID")}
                       {b.catatan ? ` · "${b.catatan}"` : ""}
                     </small>
-                    {b.buktiUrl && (
-                      <a href={b.buktiUrl} target="_blank" rel="noreferrer" style={{ color: "var(--navy)", textDecoration: "underline", fontSize: 12 }}>
-                        Buka bukti di Drive
-                      </a>
-                    )}
+                    {b.buktiUrl && (() => {
+                      const preview = drivePreviewUrl(b.buktiUrl);
+                      return <div className="admin-proof-preview">
+                        <a href={b.buktiUrl} target="_blank" rel="noreferrer" style={{ color: "var(--navy)", textDecoration: "underline", fontSize: 12 }}>
+                          Buka bukti di Drive
+                        </a>
+                        {preview && <details>
+                          <summary>Pratinjau bukti</summary>
+                          <iframe title={`Pratinjau bukti ${b.buktiId}`} src={preview} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
+                        </details>}
+                      </div>;
+                    })()}
                   </div>
                   <div style={{ display: "flex", gap: 6 }}>
                     <button
@@ -270,7 +299,9 @@ export default function AdminPage() {
               ))}
             </ul>
           )}
-        </div>
+        </div>}
+
+        {tab === "riwayat" && session.role === "admin" && <RiwayatAdmin token={session.token} />}
 
         <div className="kc-actions" style={{ marginTop: 20 }}>
           <button type="button" onClick={logout} className="kc-role-button">Keluar</button>
