@@ -129,6 +129,7 @@ export type DaftarPayload = {
   alamat: string;
   tglLahir: string;
   plat: string;
+  password: string;
   fotoKtpDataUrl: string;
   fotoSelfieDataUrl: string;
 };
@@ -224,7 +225,6 @@ export type BuktiPendingRow = RiwayatBayarRow & {
   idAnggota: string;
   nama: string;
   jenis: "Bike" | "Car";
-  buktiUrl?: string;
 };
 export async function listBuktiPending(sessionToken: string) {
   return callGas<BuktiPendingRow[]>("listBuktiPending", {}, sessionToken);

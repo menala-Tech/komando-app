@@ -197,14 +197,3 @@
 .ketua-kas dd{margin:4px 0 0;font-size:1.14rem;font-weight:800;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .ketua-kas-list{list-style:none;padding:0}
 .ketua-kas-list article :is(h3,p,strong){overflow-wrap:anywhere}
-.admin-proof-preview{display:grid;gap:8px;margin-top:8px}
-.admin-proof-preview details{border:1px solid #bfd0e3;border-radius:10px;background:#f7fbff;padding:8px}
-.admin-proof-preview summary{cursor:pointer;font-weight:750;color:#274462}
-.admin-proof-preview iframe{display:block;width:100%;height:min(58vh,420px);min-height:240px;margin-top:8px;border:0;border-radius:8px;background:#e7edf5}
-.admin-history-filters{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));align-items:end}
-.admin-history-filters select{width:100%;min-width:0;border:1px solid #a7bdd4;border-radius:11px;background:#fff;color:#162b44;padding:10px 12px;font:inherit}
-.admin-history-table-wrap{width:100%;overflow-x:auto;margin-top:12px}
-.admin-history-table{width:100%;min-width:680px;border-collapse:collapse;font-size:.86rem}
-.admin-history-table th,.admin-history-table td{padding:9px 10px;border-bottom:1px solid #c8d6e6;text-align:left;vertical-align:top}
-.admin-history-table th{position:sticky;top:0;background:#edf5fd;color:#274462;font-weight:800}
-.admin-history-table td{color:#263e5a}

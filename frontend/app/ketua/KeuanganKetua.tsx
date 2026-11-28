@@ -46,22 +46,6 @@ export default function KeuanganKetua({ token }: { token: string }) {
     setData(null);
   }
 
-  function unduhCsv() {
-    if (!data?.transaksi.length) return;
-    const lines = [
-      ["Tanggal", "Jenis", "Kategori", "Nominal", "Keterangan"],
-      ...data.transaksi.map((item) => [item.tanggal, item.jenis, item.kategori, item.nominal, item.keterangan]),
-    ];
-    const cell = (value: string | number) => `"${String(value ?? "").replace(/"/g, '""')}"`;
-    const csv = "\uFEFF" + lines.map((line) => line.map(cell).join(";")).join("\r\n");
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `keuangan-komando-${bulan}.csv`;
-    anchor.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-
   return (
     <section className="kc-panel ketua-panel" aria-labelledby="keuangan-heading">
       <header className="ketua-panel-head">
@@ -91,8 +75,7 @@ export default function KeuanganKetua({ token }: { token: string }) {
         <p className="ketua-help">Saldo bulan ini = pemasukan dikurangi pengeluaran pada bulan yang dipilih, tanpa saldo awal. Sumber: tab Keuangan.</p>
         {data.dilewati > 0 && <p role="status">{data.dilewati} baris terlewati karena tanggal tidak terbaca, atau jenis maupun nominal pada bulan ini tidak valid. Minta Admin memeriksa tab Keuangan.</p>}
         <h3>Rincian transaksi</h3>
-        {data.transaksi.length === 0 ? <p>Belum ada transaksi tercatat untuk bulan ini.</p> : <>
-          <button type="button" className="kc-role-button" onClick={unduhCsv}>Unduh CSV</button>
+        {data.transaksi.length === 0 ? <p>Belum ada transaksi tercatat untuk bulan ini.</p> :
           <ul className="ketua-rules ketua-kas-list">
             {data.transaksi.map((item, index) => <li key={index}>
               <article>
@@ -101,7 +84,7 @@ export default function KeuanganKetua({ token }: { token: string }) {
                 {item.keterangan && <p>{item.keterangan}</p>}
               </article>
             </li>)}
-          </ul></>}
+          </ul>}
       </>}
     </section>
   );
