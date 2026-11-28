@@ -35,6 +35,11 @@
 - Smoke baca Production: `/ketua`, `/admin`, `/anggota/bayar`, `/anggota/riwayat`;
   endpoint `getPeraturan`, `getAcaraAktif`, `getRiwayatKetua`, `getRiwayatBayar`,
   `getListBelumBayar`, dan `cekStatusIuran` merespons. Tidak ada aksi tulis.
+- Pemeriksaan ulang Production `/ketua` pada 29 Nov 2026: keempat tab Calon,
+  Acara, Peraturan, dan Keuangan terbuka; tampilan kosong yang terlihat sesuai
+  respons data saat diperiksa. Permintaan `/api/gas` yang dipicu tab memberi HTTP
+  200, konsol browser tanpa error. Di lebar 390 px dan 1440 px tidak ditemukan
+  overflow horizontal. Form simpan tidak dikirim.
 - Screenshot Ketua 1440 px dan 390 px: `ketua-desktop.png`, `ketua-mobile.png`.
 - Build Next.js terisolasi tidak selesai: Turbopack diam pada kompilasi lebih
   dari 90 detik, lalu dihentikan. Tidak ada lint script mandiri.
