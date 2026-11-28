@@ -23,8 +23,8 @@
 
 - `node scripts/test-sheet-schema.cjs`: PASS (kolom No, tab legacy, lookup
   Pengurus, kolom nomor bisnis Peraturan, periode teks/Date, routing Bike/Car,
-  validasi fail-closed untuk anggota/periode rusak, duplikasi, dan role anggota
-  ditolak).
+  riwayat/status/daftar tunggakan simulasi, validasi fail-closed untuk anggota/
+  periode rusak, duplikasi, dan role anggota ditolak).
 - `npx tsc --noEmit`: PASS.
 - Sesudah penambahan tab riwayat/CSV dan pratinjau Drive: `npx tsc --noEmit`
   tetap PASS; UI tambahan belum bisa diuji end-to-end pada preview sampai env
@@ -41,6 +41,9 @@
   respons data saat diperiksa. Permintaan `/api/gas` yang dipicu tab memberi HTTP
   200, konsol browser tanpa error. Di lebar 390 px dan 1440 px tidak ditemukan
   overflow horizontal. Form simpan tidak dikirim.
+- Pemeriksaan ulang tautan Production `/ketua` dari sesi browser terisolasi
+  mengalihkan ke `/login`; tanpa sesi autentikasi, isi Ketua tidak dapat
+  diverifikasi pada kunjungan ini dan tidak ada kredensial yang digunakan.
 - Screenshot Ketua 1440 px dan 390 px: `ketua-desktop.png`, `ketua-mobile.png`.
 - Build Next.js terisolasi dengan `npx next build --webpack` lulus; percobaan
   Turbopack sebelumnya macet. `npx tsc --noEmit` juga lulus; tidak ada lint
@@ -63,6 +66,12 @@
   menolak approval bila periode tidak dikenali, dan uji lokal memastikan bukti
   tetap PENDING untuk periode rusak. Bukti dan checkbox produksi tidak disentuh;
   rekonsiliasi tetap menunggu pemilik.
+- Kolom `TotalLunas` pada baris uji `Iuran_Bike` bernilai 0 tanpa formula walau
+  checkbox Oktober TRUE. `Setup.gs` menambahkan baris dengan nilai awal 0 dan
+  tidak ada writer aktif yang memperbarui kolom ini; PWA menghitung total dari
+  checkbox dan nominal Config. Tidak ada sel yang diubah. Pemilik perlu
+  memastikan apakah kolom itu dimaksudkan sebagai jumlah bulan atau nominal
+  rupiah sebelum dibuatkan migrasi/backfill.
 - E2E tulis daftar anggota, upload foto/bukti, verifikasi baru, nonaktifkan,
   upload acara, edit peraturan, dan rebuild cache belum dilakukan karena target
   merupakan data produksi dan tidak tersedia staging/cleanup aman. Smoke test

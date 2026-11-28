@@ -13,8 +13,9 @@
   menunjukkan signature build tersebut.
 - Seluruh tab dideteksi melalui header `No`/`Nomor`; backend membaca kolom data
   secara logis tanpa kolom nomor. Iuran membaca kolom bulan dari nama header.
-  Uji lokal skema, parser periode teks/Date, routing Bike/Car, fail-closed,
-  duplikasi verifikasi, dan penolakan role anggota lulus.
+  Uji lokal skema, parser periode teks/Date, routing Bike/Car, riwayat/status/
+  tunggakan tiruan, fail-closed, duplikasi verifikasi, dan penolakan role anggota
+  lulus.
 - Production `/ketua` dan `/admin` lulus pemeriksaan baca; layar Ketua desktop
   dan mobile tersimpan pada `docs/handoff/ketua-desktop.png` dan
   `docs/handoff/ketua-mobile.png`. `/anggota/bayar` terbuka.
@@ -30,6 +31,11 @@
   mencatat `bulan:-1`, sedangkan checkbox November masih FALSE dan Oktober TRUE.
   Kode verifikasi saat ini menolak periode yang tidak dikenal. Data produksi
   tidak diubah; pemilik perlu memutuskan rekonsiliasi checkbox.
+- `Iuran_Bike!P2` pada baris yang diperiksa berisi angka 0 tanpa formula,
+  meskipun checkbox Oktober TRUE. `Setup.gs` memberi nilai awal 0 dan tidak
+  ditemukan penulis aktif untuk `TotalLunas`; PWA menghitung nilai dari checkbox
+  dan nominal Config. Belum ada perubahan data. Arti kolom perlu dipastikan
+  (jumlah bulan atau total rupiah) sebelum migrasi/backfill.
 - Build terisolasi `npx next build --webpack` berhasil; percobaan build dengan
   Turbopack sebelumnya macet. `npx tsc --noEmit` lulus; tidak ada script lint
   terpisah di `frontend/package.json`.

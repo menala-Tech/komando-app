@@ -51,10 +51,14 @@ class MockSheet {
 }
 
 const monthHeaders = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agt", "Sep", "Okt", "Nov", "Des"];
+const memberHeaders = ["ID", "Nama", "NIK", "WA", "Jenis", "Alamat", "Email", "KTP_URL", "Selfie_URL", "Password", "Status", "TglGabung", "FotoProfil_URL"];
+const memberData = (id, name, jenis) => [id, name, "", "6281234567890", jenis, "", "", "", "", "secret-test", "AKTIF", new Date("2026-01-01T00:00:00Z"), ""];
 const schemas = {
   Config: { headers: ["Key", "Value", "Keterangan"] },
   ConfigLegacy: { headers: ["Key", "Value", "Keterangan"] },
   Pengurus: { headers: ["ID Anggota", "Jabatan"] },
+  Anggota_Bike: { headers: memberHeaders },
+  Anggota_Car: { headers: memberHeaders },
   Peraturan: { headers: ["No", "Judul", "Isi", "UpdatedAt", "UpdatedBy"] },
   Bukti: { headers: ["Timestamp", "ID", "Nama", "Jenis", "Bulan", "Nominal", "Bukti_URL", "Status", "VerifiedBy", "VerifiedAt", "Catatan", "BuktiID"] },
   Iuran_Bike: { headers: ["ID", "Nama", ...monthHeaders, "TotalLunas"] },
@@ -63,9 +67,16 @@ const schemas = {
 const mkIuran = id => [1, id, "Test", ...monthHeaders.map(() => false), 0];
 const buktiRow = (no, id, jenis, bulan, buktiId) => [no, new Date("2026-11-01T00:00:00Z"), id, "Test", jenis, bulan, 50000, "https://drive.google.com/file/d/test/view", "PENDING", "", "", "", buktiId];
 const sheets = new Map([
-  ["Config", new MockSheet("Config", [["No", "Key", "Value", "Keterangan"], [1, "namaKomunitas", "KOMANDO", ""]])],
+  ["Config", new MockSheet("Config", [
+    ["No", "Key", "Value", "Keterangan"],
+    [1, "namaKomunitas", "KOMANDO", ""],
+    [2, "nominalIuranFlat", 50000, ""],
+    [3, "templatePopupBelumBayar", "{bulan} {nama} {nominal}", ""],
+  ])],
   ["ConfigLegacy", new MockSheet("ConfigLegacy", [["Key", "Value", "Keterangan"], ["namaKomunitas", "LEGACY", ""]])],
   ["Pengurus", new MockSheet("Pengurus", [["No", "ID Anggota", "Jabatan"], [1, "K-PENGURUS", "Ketua Umum"]])],
+  ["Anggota_Bike", new MockSheet("Anggota_Bike", [["No", ...memberHeaders], [1, ...memberData("K-BIKE", "Test Bike", "Bike")]])],
+  ["Anggota_Car", new MockSheet("Anggota_Car", [["No", ...memberHeaders], [1, ...memberData("K-CAR", "Test Car", "Car")]])],
   ["Peraturan", new MockSheet("Peraturan", [["No", "No", "Judul", "Isi", "UpdatedAt", "UpdatedBy"], [1, 42, "Judul", "Isi", "", ""]])],
   ["Bukti", new MockSheet("Bukti", [
     ["No", ...schemas.Bukti.headers],
@@ -91,24 +102,31 @@ const context = vm.createContext({
   SPREADSHEET_ID: "TEST",
   SHEET_SCHEMAS: schemas,
   SpreadsheetApp: { openById: () => ({ getSheetByName: name => sheets.get(name) || null }) },
+  CacheService: { getScriptCache: () => ({
+    get: key => contextCache.get(key) || null,
+    put: (key, value) => contextCache.set(key, value),
+    remove: key => contextCache.delete(key),
+  }) },
   LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
   requireRole_: () => ({ idAnggota: "K-TEST", role: "admin" }),
   withLock_: fn => fn(),
   logAudit_: () => {},
   randomToken_: () => "test-token",
 });
-for (const file of ["backend/Helpers.gs", "backend/Actions_Admin.gs", "backend/Auth.gs"]) {
+const contextCache = new Map();
+for (const file of ["backend/Helpers.gs", "backend/Config.gs", "backend/Actions_Admin.gs", "backend/Auth.gs", "backend/Actions_Anggota.gs"]) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, "..", file), "utf8"), context, { filename: file });
 }
 context.logAudit_ = () => {};
-context.verifySession_ = () => ({ idAnggota: "K-TEST", role: "admin" });
+let currentSession = { idAnggota: "K-TEST", role: "admin" };
+context.verifySession_ = () => currentSession;
 
 const config = context.getSheet_("Config");
 assert.equal(config.getRange(2, 1).getValue(), "namaKomunitas", "skip No column on reads");
 assert.equal(config.getRange(2, 2).getValue(), "KOMANDO", "read value at logical column 2");
 config.appendRow(["barisBaru", "nilai", ""]);
-assert.equal(sheets.get("Config").value(3, 1), 2, "append adds serial No once");
-assert.equal(sheets.get("Config").value(3, 2), "barisBaru", "append shifts fields once");
+assert.equal(sheets.get("Config").value(5, 1), 4, "append adds serial No once");
+assert.equal(sheets.get("Config").value(5, 2), "barisBaru", "append shifts fields once");
 assert.equal(context.getSheet_("ConfigLegacy").getRange(2, 1).getValue(), "namaKomunitas", "legacy tab without No stays compatible");
 assert.equal(context.getJabatanPengurus_("K-PENGURUS"), "Ketua Umum", "Pengurus lookup skips serial No");
 assert.equal(context.getSheet_("Peraturan").getRange(2, 1).getValue(), 42, "business No remains visible after serial No");
@@ -132,8 +150,30 @@ assert.equal(sheets.get("Bukti").value(5, 9), "PENDING", "invalid period leaves 
 assert.equal(sheets.get("Iuran_Bike").value(2, 13), false, "invalid period does not tick a month");
 const duplicate = context.verifyBukti_({ buktiId: "B-1", action: "APPROVE" }, "session");
 assert.equal(duplicate.ok, false, "duplicate verification is rejected");
-context.verifySession_ = () => ({ idAnggota: "K-ANGGOTA", role: "anggota" });
+currentSession = { idAnggota: "K-ANGGOTA", role: "anggota" };
 assert.throws(() => context.verifyBukti_({ buktiId: "B-3", action: "APPROVE" }, "member-session"), /FORBIDDEN/);
 assert.equal(sheets.get("Bukti").value(4, 9), "PENDING", "server rejects member role without writing");
 
-console.log("PASS: No-column mapping, legacy mapping, Pengurus lookup, Peraturan business No, text/Date period parsing, Bike/Car routing, missing-row and invalid-period fail-closed, duplicate verify.");
+currentSession = { idAnggota: "K-BIKE", role: "anggota" };
+const history = context.getRiwayatBayar_({}, "bike-session");
+const novemberProof = history.data.find(row => row.buktiId === "B-1");
+assert.equal(novemberProof.bulan, 10, "history maps text period to November index");
+assert.equal(novemberProof.tahun, 2026);
+const dues = context.cekStatusIuran_({}, "bike-session");
+assert.equal(dues.data.months[10].paid, true, "dues reads Bike November checkbox");
+assert.equal(dues.data.bulanLunas, 1, "paid count excludes unverified proof rows");
+assert.equal(dues.data.totalLunas, 50000, "paid total excludes pending proof rows");
+currentSession = { idAnggota: "K-CAR", role: "anggota" };
+const carHistory = context.getRiwayatBayar_({}, "car-session");
+assert.equal(carHistory.data.find(row => row.buktiId === "B-2").bulan, 10, "history maps Date period to November index");
+const carDues = context.cekStatusIuran_({}, "car-session");
+assert.equal(carDues.data.months[10].paid, true, "dues reads Car November checkbox");
+const forbiddenArrears = () => context.getListBelumBayar_({ bulan: 10 }, "member-session");
+currentSession = { idAnggota: "K-CAR", role: "anggota" };
+assert.throws(forbiddenArrears, /FORBIDDEN/, "member role cannot read all members' arrears");
+sheets.get("Iuran_Car").put(2, 14, false);
+currentSession = { idAnggota: "K-ADMIN", role: "admin" };
+const arrears = context.getListBelumBayar_({ bulan: 10 }, "admin-session");
+assert.deepEqual(JSON.parse(JSON.stringify(arrears.data.rows.map(row => row.idAnggota))), ["K-CAR"], "unpaid list routes by Bike/Car checkboxes");
+
+console.log("PASS: No-column mapping, legacy mapping, Pengurus lookup, Peraturan business No, text/Date period parsing, Bike/Car routing, dues/history totals, missing-row and invalid-period fail-closed, duplicate verify.");
