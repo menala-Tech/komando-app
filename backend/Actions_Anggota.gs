@@ -95,7 +95,7 @@ function daftar_(payload) {
   const plat = String(payload.plat || '').trim();
   const password = String(payload.password || '');
 
-  if (!nik || nik.length < 10) return { ok: false, error: 'NIK tidak valid' };
+  if (!/^\d{16}$/.test(nik)) return { ok: false, error: 'NIK harus tepat 16 digit angka' };
   if (!alamat) return { ok: false, error: 'Alamat wajib diisi' };
   if (!tglLahir) return { ok: false, error: 'Tanggal lahir wajib diisi' };
   if (!plat) return { ok: false, error: 'Plat kendaraan wajib diisi' };

@@ -15,6 +15,12 @@ build/
 *.tmp
 mockup/.cache/
 
+# export data lokal (PII — jangan masuk repo)
+*.csv
+*.xlsx
+*.xls
+*.zip
+
 # OS
 Thumbs.db
 

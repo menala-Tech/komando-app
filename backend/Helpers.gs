@@ -15,7 +15,69 @@ function getSheet_(name) {
   const ss = getSS_();
   const sh = ss.getSheetByName(name);
   if (!sh) throw new Error('Tab tidak ditemukan: ' + name);
-  return sh;
+  return logicalSheet_(sh);
+}
+
+function hasNumberColumn_(sheet) {
+  const first = String(sheet.getRange(1, 1).getDisplayValue() || '').trim().toLowerCase();
+  if (first === 'nomor') return true;
+  if (first !== 'no') return false;
+  const schema = typeof SHEET_SCHEMAS !== 'undefined' && SHEET_SCHEMAS[sheet.getName()];
+  if (!schema || !schema.headers.length) return false;
+  const second = String(sheet.getRange(1, 2).getDisplayValue() || '').trim().toLowerCase();
+  return second === schema.headers[0].toLowerCase();
+}
+
+/**
+ * Expose the historical GAS column layout while a visible `Nomor` column is
+ * stored at physical column A. This keeps the backend compatible during and
+ * after the spreadsheet migration.
+ */
+function logicalSheet_(sheet) {
+  const offset = hasNumberColumn_(sheet) ? 1 : 0;
+  return new Proxy(sheet, {
+    get: function (target, property) {
+      if (property === 'getRange') {
+        return function () {
+          const args = Array.prototype.slice.call(arguments);
+          if (typeof args[0] === 'number' && typeof args[1] === 'number') args[1] += offset;
+          else if (typeof args[0] === 'string' && offset) args[0] = shiftA1Columns_(args[0], offset);
+          return target.getRange.apply(target, args);
+        };
+      }
+      if (property === 'appendRow') {
+        return function (row) {
+          return target.appendRow.apply(target, offset ? [ [Math.max(1, target.getLastRow())].concat(row) ] : [row]);
+        };
+      }
+      if (property === 'getLastColumn') {
+        return function () { return Math.max(0, target.getLastColumn() - offset); };
+      }
+      if (property === 'setColumnWidth') {
+        return function (column, width) { return target.setColumnWidth(column + offset, width); };
+      }
+      if (property === 'autoResizeColumns') {
+        return function (start, count) { return target.autoResizeColumns(start + offset, count); };
+      }
+      const value = target[property];
+      return typeof value === 'function' ? value.bind(target) : value;
+    }
+  });
+}
+
+function shiftA1Columns_(range, offset) {
+  return String(range).replace(/(^|!|:)(\$?)([A-Z]+)(\$?\d+)/g, function (match, prefix, dollar, letters, row) {
+    let column = 0;
+    for (let i = 0; i < letters.length; i++) column = column * 26 + letters.charCodeAt(i) - 64;
+    column += offset;
+    let shifted = '';
+    while (column > 0) {
+      const remainder = (column - 1) % 26;
+      shifted = String.fromCharCode(65 + remainder) + shifted;
+      column = Math.floor((column - 1) / 26);
+    }
+    return prefix + dollar + shifted + row;
+  });
 }
 
 function withLock_(fn) {
@@ -256,8 +318,9 @@ function namaBulan_(idx, short) {
 function getJabatanPengurus_(idAnggota) {
   const id = String(idAnggota || "").trim().toUpperCase();
   if (!id) return "";
-  const tab = getSS_().getSheetByName("Pengurus");
-  if (!tab || tab.getLastRow() < 2) return "";
+  let tab;
+  try { tab = getSheet_('Pengurus'); } catch (_) { return ''; }
+  if (tab.getLastRow() < 2) return "";
   const rows = tab.getRange(2, 1, tab.getLastRow() - 1, 2).getDisplayValues();
   const match = rows.filter(function (r) { return String(r[0]).trim().toUpperCase() === id; });
   return match.length === 1 ? String(match[0][1]).trim() : "";

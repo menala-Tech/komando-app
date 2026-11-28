@@ -24,7 +24,7 @@
                                  └──────────────┘
 ```
 
-## Spreadsheet KOMANDO_MASTER (16 tab)
+## Spreadsheet KOMANDO_MASTER (17 tab)
 
 | # | Tab | Fungsi |
 |---|---|---|
@@ -44,7 +44,8 @@
 | 14 | `Arsip_Anggota` | Anggota NONAKTIF/KELUAR >30 hari |
 | 15 | `Bukti_Archive` | Bukti >60 hari |
 | 16 | `Log_Archive` | Log >90 hari |
-| + | `Backup_Iuran_YYYYMM` | Dibuat dinamis tiap tgl 1 (snapshot bulan lalu) |
+| 17 | `Pengurus` | Mapping idAnggota → jabatan display di kartu/profil (tidak memengaruhi autentikasi) |
+| + | `Backup_Iuran_YYYYMM_Bike/Car` | Dibuat dinamis tiap tgl 1 oleh `snapshotIuranBulanLalu_` (snapshot bulan lalu) |
 
 ## Struktur Folder Drive
 
@@ -77,7 +78,7 @@ Parent: 1FniSuPTI1DbnrUpt5LaaUfeOlclUpuZT
 /                     → redirect ke /login kalau belum auth
 /login                → form ID + password + motto + ketua + logo bersama
 /minta-akses          → tombol WA ke admin
-/daftar/[token]       → form daftar (butuh token bertanggal kedaluwarsa)
+/daftar?token=...     → form daftar (butuh token bertanggal kedaluwarsa, dibaca dari query string)
 /anggota
   /kartu              → kartu anggota digital (default landing)
   /iuran              → grid 12 bulan tahun berjalan

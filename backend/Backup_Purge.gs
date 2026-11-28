@@ -148,16 +148,15 @@ function archiveAnggotaKeluar_() {
 }
 
 function rebuildDashboardCache() {
-  const ss = getSS_();
-  const cache = ss.getSheetByName('Dashboard_Cache') || ss.insertSheet('Dashboard_Cache');
+  const cache = getSheet_('Dashboard_Cache');
   const now = new Date();
   const bulanIni = now.getMonth();
   const tahunIni = now.getFullYear();
   const yymmLabel = Utilities.formatDate(now, 'Asia/Jakarta', 'yyyy-MM');
 
   function statusCount(tabName) {
-    const sh = ss.getSheetByName(tabName);
-    if (!sh || sh.getLastRow() < 2) return { aktif: 0, nonaktif: 0, keluar: 0, total: 0 };
+    const sh = getSheet_(tabName);
+    if (sh.getLastRow() < 2) return { aktif: 0, nonaktif: 0, keluar: 0, total: 0 };
     const col = sh.getRange(2, 11, sh.getLastRow() - 1, 1).getValues().flat();
     const out = { aktif: 0, nonaktif: 0, keluar: 0, total: col.length };
     col.forEach(function (s) {
@@ -170,8 +169,8 @@ function rebuildDashboardCache() {
   }
 
   function lunasBulan(tabName, bulanIdx) {
-    const sh = ss.getSheetByName(tabName);
-    if (!sh || sh.getLastRow() < 2) return 0;
+    const sh = getSheet_(tabName);
+    if (sh.getLastRow() < 2) return 0;
     const col = sh.getRange(2, bulanIdx + 3, sh.getLastRow() - 1, 1).getValues().flat();
     return col.filter(function (v) { return v === true; }).length;
   }
@@ -184,8 +183,8 @@ function rebuildDashboardCache() {
   // Keuangan bulan berjalan
   let masukBulan = 0;
   let keluarBulan = 0;
-  const keu = ss.getSheetByName('Keuangan');
-  if (keu && keu.getLastRow() >= 2) {
+  const keu = getSheet_('Keuangan');
+  if (keu.getLastRow() >= 2) {
     const rows = keu.getRange(2, 1, keu.getLastRow() - 1, 6).getValues();
     rows.forEach(function (r) {
       const tgl = r[0];
@@ -214,8 +213,10 @@ function rebuildDashboardCache() {
     ['pengeluaranBulan', keluarBulan],
     ['saldoBulan', masukBulan - keluarBulan]
   ];
-  cache.clearContents();
-  cache.getRange(1, 1, 1, 2).setValues([['key', 'value']]).setFontWeight('bold');
+  if (cache.getLastRow() >= 2) {
+    cache.getRange(2, 1, cache.getLastRow() - 1, cache.getLastColumn()).clearContent();
+  }
+  cache.getRange(1, 1, 1, 2).setValues([['Key', 'Value']]).setFontWeight('bold');
   cache.getRange(2, 1, entries.length, 2).setValues(entries);
   console.log('rebuildDashboardCache: ' + entries.length + ' entri dibuat');
 }

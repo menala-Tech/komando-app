@@ -4,6 +4,7 @@ import "./globals.css";
 import "./komando-ui.css";
 import "./emboss.css";
 import "./light.css";
+import ServiceWorkerRegister from "./ServiceWorkerRegister";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -53,7 +54,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="id"
       className={`${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} antialiased`}
     >
-      <body>{children}</body>
+      <body>
+        <ServiceWorkerRegister />
+        {children}
+      </body>
     </html>
   );
 }

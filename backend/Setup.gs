@@ -12,12 +12,16 @@
 
 const SHEET_SCHEMAS = {
   'Config': {
-    headers: ['key', 'value', 'keterangan'],
+    headers: ['Key', 'Value', 'Keterangan'],
     widths: [200, 400, 300]
   },
   'Antrean': {
-    headers: ['timestamp', 'requestId', 'nama', 'wa', 'jenis', 'tokenDaftar', 'expiry', 'status'],
+    headers: ['Timestamp', 'RequestId', 'Nama', 'Wa', 'Jenis', 'TokenDaftar', 'Expiry', 'Status'],
     widths: [150, 120, 180, 130, 60, 160, 150, 150]
+  },
+  'Pengurus': {
+    headers: ['ID Anggota', 'Jabatan'],
+    widths: [160, 240]
   },
   'Anggota_Bike': {
     headers: ['ID', 'Nama', 'NIK', 'WA', 'Alamat', 'TglLahir', 'PlatMotor', 'FotoKTP_URL', 'FotoSelfie_URL', 'PasswordHash', 'Status', 'TglGabung', 'FotoProfil_URL'],
@@ -36,8 +40,8 @@ const SHEET_SCHEMAS = {
     widths: [110, 180, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 110]
   },
   'Bukti': {
-    headers: ['Timestamp', 'ID', 'Nama', 'Jenis', 'Bulan', 'Nominal', 'Bukti_URL', 'Status', 'VerifiedBy', 'VerifiedAt', 'Catatan'],
-    widths: [150, 110, 180, 60, 100, 100, 250, 110, 140, 150, 220]
+    headers: ['Timestamp', 'ID', 'Nama', 'Jenis', 'Bulan', 'Nominal', 'Bukti_URL', 'Status', 'VerifiedBy', 'VerifiedAt', 'Catatan', 'BuktiID'],
+    widths: [150, 110, 180, 60, 100, 100, 250, 110, 140, 150, 220, 180]
   },
   'Keuangan': {
     headers: ['Tanggal', 'Jenis', 'Kategori', 'Nominal', 'Keterangan', 'DiinputOleh'],
@@ -60,7 +64,7 @@ const SHEET_SCHEMAS = {
     widths: [280, 120, 80, 150, 150]
   },
   'Dashboard_Cache': {
-    headers: ['key', 'value'],
+    headers: ['Key', 'Value'],
     widths: [250, 300]
   },
   'Arsip_Anggota': {
@@ -80,28 +84,101 @@ const SHEET_SCHEMAS = {
 function setupAllSheets() {
   const ss = getSS_();
   Object.keys(SHEET_SCHEMAS).forEach(name => {
-    let sh = ss.getSheetByName(name);
-    if (!sh) sh = ss.insertSheet(name);
+    const sh = ss.getSheetByName(name);
+    if (!sh) throw new Error('Tab wajib tidak ditemukan; setup dihentikan: ' + name);
     const schema = SHEET_SCHEMAS[name];
-    sh.clear();
-    sh.getRange(1, 1, 1, schema.headers.length).setValues([schema.headers]);
+    const offset = hasNumberColumn_(sh) ? 1 : 0;
+    const headers = sh.getRange(1, offset + 1, 1, schema.headers.length).getDisplayValues()[0];
+    if (headers.length !== schema.headers.length || headers.some((v, i) => String(v).trim().toLowerCase() !== schema.headers[i].toLowerCase())) {
+      throw new Error('Header tidak cocok; setup dihentikan tanpa mengubah data: ' + name);
+    }
     sh.setFrozenRows(1);
-    sh.getRange(1, 1, 1, schema.headers.length)
+    sh.getRange(1, 1, 1, schema.headers.length + offset)
       .setFontWeight('bold')
-      .setBackground('#1A1A1A')
+      .setBackground('#142033')
       .setFontColor('#F5B83D')
-      .setHorizontalAlignment('center');
+      .setFontSize(14)
+      .setHorizontalAlignment('center')
+      .setVerticalAlignment('middle');
+    sh.setRowHeight(1, 42);
+    if (offset) {
+      sh.setColumnWidth(1, 58);
+      sh.getRange(2, 1, Math.max(1, sh.getMaxRows() - 1), 1).setNumberFormat('0');
+      sh.getRange(1, 1, sh.getMaxRows(), 1)
+        .setHorizontalAlignment('center')
+        .setVerticalAlignment('middle');
+    }
     for (let i = 0; i < schema.widths.length; i++) {
-      sh.setColumnWidth(i + 1, schema.widths[i]);
+      sh.setColumnWidth(i + 1 + offset, schema.widths[i]);
     }
     console.log('Setup: ' + name);
   });
+  console.log('Header 17 tab diformat tanpa menghapus isi.');
+}
 
-  // Hapus sheet default "Sheet1" kalau masih ada
-  const def = ss.getSheetByName('Sheet1');
-  if (def) ss.deleteSheet(def);
+function preflightNumberColumnMigration_() {
+  const ss = getSS_();
+  const states = Object.keys(SHEET_SCHEMAS).map(function (name) {
+      const sheet = ss.getSheetByName(name);
+      if (!sheet) throw new Error('Tab tidak ditemukan; migrasi dibatalkan: ' + name);
+      const schema = SHEET_SCHEMAS[name];
+      const hasNumber = hasNumberColumn_(sheet);
+      const expected = sheet.getRange(1, hasNumber ? 2 : 1, 1, schema.headers.length).getDisplayValues()[0];
+      const valid = expected.length === schema.headers.length && expected.every(function (value, i) {
+        return String(value).trim().toLowerCase() === schema.headers[i].toLowerCase();
+      });
+      if (!valid) throw new Error('Header aktual berbeda dari skema; tidak ada tab yang diubah. Tab: ' + name + ', nomor=' + hasNumber);
+      return { name: name, sheet: sheet, schema: schema, hasNumber: hasNumber };
+  });
+  return states;
+}
 
-  console.log('Semua 16 tab siap.');
+/** Read-only validation of all live header rows before structural changes. */
+function auditNumberColumnMigration() {
+  const states = preflightNumberColumnMigration_();
+  return {
+    ok: true,
+    tabs: states.map(function (state) {
+      return { name: state.name, alreadyMigrated: state.hasNumber, lastRow: state.sheet.getLastRow() };
+    })
+  };
+}
+
+/**
+ * Safe, resumable production migration. Preflights every expected tab/header
+ * before inserting anything; an interrupted run can be safely repeated.
+ */
+function migrateAddNumberColumnAllTabs() {
+  return withLock_(function () {
+    const states = preflightNumberColumnMigration_();
+
+    states.forEach(function (state) {
+      const sheet = state.sheet;
+      const schema = state.schema;
+      if (!state.hasNumber) {
+        const lastRow = sheet.getLastRow();
+        sheet.insertColumnBefore(1);
+        sheet.getRange(1, 1).setValue('No');
+        if (schema.headers.length) sheet.getRange(1, 2, 1, schema.headers.length).setValues([schema.headers]);
+        if (lastRow > 1) {
+          const numbers = Array.from({ length: lastRow - 1 }, function (_, i) { return [i + 1]; });
+          sheet.getRange(2, 1, numbers.length, 1).setValues(numbers);
+        }
+      } else {
+        sheet.getRange(1, 1).setValue('No');
+        sheet.getRange(1, 2, 1, schema.headers.length).setValues([schema.headers]);
+        const lastRow = sheet.getLastRow();
+        if (lastRow > 1) {
+          const existing = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+          const numbers = existing.map(function (row, i) { return [row[0] || i + 1]; });
+          sheet.getRange(2, 1, numbers.length, 1).setValues(numbers);
+        }
+      }
+    });
+    setupAllSheets();
+    invalidateConfigCache_();
+    return { ok: true, tabs: states.length, columns: ['No', 'existing data columns'] };
+  });
 }
 
 function setupAll() {
