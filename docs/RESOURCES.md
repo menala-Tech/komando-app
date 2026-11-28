@@ -18,7 +18,8 @@
 - Production `/ketua` dan `/admin` lulus pemeriksaan baca; layar Ketua desktop
   dan mobile tersimpan pada `docs/handoff/ketua-desktop.png` dan
   `docs/handoff/ketua-mobile.png`. `/anggota/bayar` terbuka.
-- Vercel preview terbaru untuk commit `607b074` berstatus READY. Pemeriksaan
+- Vercel preview untuk branch kerja (commit `0e21eba` saat diperiksa) berstatus
+  READY. Pemeriksaan
   GET `/api/gas` di deployment itu mengembalikan `gasUrlConfigured:false`;
   env tidak dibaca atau diubah. Preview end-to-end tetap perlu `GAS_WEB_APP_URL`
   diisi/diperbaiki oleh pemilik project.

@@ -45,7 +45,7 @@
 - Build Next.js terisolasi dengan `npx next build --webpack` lulus; percobaan
   Turbopack sebelumnya macet. `npx tsc --noEmit` juga lulus; tidak ada lint
   script mandiri.
-- Preview terbaru untuk commit `607b074` berstatus READY. GET `/api/gas`
+- Preview branch kerja untuk commit `0e21eba` berstatus READY. GET `/api/gas`
   mengembalikan `gasUrlConfigured:false`, sehingga POST proxy tidak dapat
   berjalan sampai owner mengisi/memperbaiki env Preview. Nilai env tidak dibaca
   atau diubah.
