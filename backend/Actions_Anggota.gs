@@ -484,14 +484,67 @@ function cekStatusIuran_(payload, sessionToken) {
 
 function gantiPassword_(payload, sessionToken) {
   const sess = requireRole_(sessionToken, ['anggota', 'admin', 'ketua']);
-  // TODO: verify old password, update hash, invalidate all sessions kecuali current
-  return { ok: false, error: 'NOT_IMPLEMENTED: gantiPassword_' };
+  const oldPw = String(payload && payload.oldPassword || '');
+  const newPw = String(payload && payload.newPassword || '');
+  if (!oldPw || !newPw) return { ok: false, error: 'oldPassword/newPassword kosong' };
+  if (newPw.length < 6) return { ok: false, error: 'Password baru minimal 6 karakter' };
+
+  const result = withLock_(function () {
+    const found = findAnggota_(sess.idAnggota);
+    if (!found) return { ok: false, error: 'Anggota tidak ditemukan' };
+    const sh = getSheet_(found.tabName);
+    const storedHash = found.data[9]; // kolom J = PasswordHash
+    if (hashPassword_(oldPw) !== storedHash) return { ok: false, error: 'Password lama salah' };
+    sh.getRange(found.row, 10).setValue(hashPassword_(newPw));
+    return { ok: true };
+  });
+  if (!result.ok) return result;
+
+  // Revoke semua sesi lain milik user ini (kecuali session yang sedang dipakai)
+  try {
+    const shTok = getSheet_('Token');
+    const lastT = shTok.getLastRow();
+    if (lastT >= 2) {
+      const rows = shTok.getRange(2, 1, lastT - 1, 5).getValues();
+      for (var i = rows.length - 1; i >= 0; i--) {
+        if (String(rows[i][1]).toUpperCase() === String(sess.idAnggota).toUpperCase()
+            && rows[i][0] !== sessionToken) {
+          shTok.deleteRow(i + 2);
+        }
+      }
+    }
+  } catch (err) { logError_('gantiPassword_ revoke', err); }
+
+  logAudit_(sess.idAnggota, 'GANTI_PASSWORD', sess.idAnggota, null);
+  return { ok: true, data: { message: 'Password berhasil diganti' } };
 }
 
 function pengunduranDiri_(payload, sessionToken) {
   const sess = requireRole_(sessionToken, ['anggota']);
-  // TODO: update status jadi KELUAR, log alasan, notif admin via wa.me link di response
-  return { ok: false, error: 'NOT_IMPLEMENTED: pengunduranDiri_' };
+  const alasan = String(payload && payload.alasan || '').trim();
+  if (!alasan) return { ok: false, error: 'Alasan wajib diisi' };
+
+  const result = withLock_(function () {
+    const found = findAnggota_(sess.idAnggota);
+    if (!found) return { ok: false, error: 'Anggota tidak ditemukan' };
+    const sh = getSheet_(found.tabName);
+    sh.getRange(found.row, 11).setValue('KELUAR');
+    return { ok: true, nama: found.data[1], wa: found.data[3] };
+  });
+  if (!result.ok) return result;
+
+  // Siapkan WA link ke admin utama
+  const cfg = getConfigAll_();
+  const noAdmin = String(cfg.noAdminUtama || '').replace(/[^0-9]/g, '');
+  const waText = 'Halo Admin KOMANDO,\n\nSaya ' + result.nama + ' (' + sess.idAnggota + ') ' +
+    'mengajukan pengunduran diri.\n\nAlasan: ' + alasan + '\n\nTerima kasih 🙏';
+  const waUrl = noAdmin
+    ? ('https://wa.me/' + noAdmin + '?text=' + encodeURIComponent(waText))
+    : '';
+
+  revokeSession_(sessionToken);
+  logAudit_(sess.idAnggota, 'PENGUNDURAN_DIRI', sess.idAnggota, { alasan: alasan });
+  return { ok: true, data: { status: 'KELUAR', waUrl: waUrl } };
 }
 
 /**
