@@ -45,8 +45,19 @@ const ACTION_ROUTES = {
   'reviewCalon': reviewCalon_,
   'uploadAcara': uploadAcara_,
   'getRiwayatKetua': getRiwayatKetua_,
-  'updatePeraturan': updatePeraturan_
+  'updatePeraturan': updatePeraturan_,
+
+  // Maintenance (admin/ketua trigger manual)
+  'triggerRebuildDashboardCache': triggerRebuildDashboardCache_
 };
+
+function triggerRebuildDashboardCache_(payload, sessionToken) {
+  const sess = requireRole_(sessionToken, ['admin', 'ketua']);
+  const start = Date.now();
+  rebuildDashboardCache();
+  logAudit_(sess.idAnggota, 'REBUILD_DASHBOARD_CACHE', 'manual', { ms: Date.now() - start });
+  return { ok: true, data: { message: 'Dashboard cache rebuilt', ms: Date.now() - start } };
+}
 
 function doPost(e) {
   try {
