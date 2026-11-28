@@ -1,0 +1,301 @@
+.komando-preview-layout {
+  --login-column-width: 440px;
+  --login-top: calc(env(safe-area-inset-top, 0px) + 80px);
+  position: relative;
+  box-sizing: border-box;
+  min-height: 100dvh;
+  padding: var(--login-top) 16px 24px;
+}
+
+.komando-preview-column {
+  width: 100%;
+  max-width: var(--login-column-width);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.komando-preview-logo-strip {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.komando-preview-logo {
+  display: block;
+  width: clamp(38px, 12vw, 56px);
+  height: auto;
+  object-fit: contain;
+}
+.komando-preview-logo-wide { width: clamp(48px, 14.5vw, 66px); }
+
+.komando-preview-motto {
+  width: min(100%, 374px);
+  margin: 14px auto 0;
+  text-align: center;
+  font-family: var(--font-space-grotesk), "Segoe UI", sans-serif;
+}
+.komando-preview-motto-quote {
+  margin: 0 0 8px;
+  color: #eff8ff;
+  font-size: clamp(11px, 3.25vw, 14px);
+  font-weight: 700;
+  font-style: italic;
+  letter-spacing: .07em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+.komando-preview-motto-call {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+  color: #83f2ff;
+  font-size: clamp(12px, 3.6vw, 15px);
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: .23em;
+  line-height: 1.2;
+  text-shadow: 0 0 12px #28cce98c;
+}
+.komando-preview-motto-call::before,
+.komando-preview-motto-call::after {
+  content: "";
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #7366f5 52%, #5cefff 92%);
+  transform: skewX(-30deg);
+}
+.komando-preview-motto-call::after {
+  background: linear-gradient(90deg, #5cefff 8%, #bd62e8 52%, transparent);
+}
+
+.komando-preview-portrait {
+  display: none;
+}
+
+@media (max-width: 540px) {
+  .komando-preview-logo-strip {
+    width: min(100%, calc(2 * clamp(38px, 12vw, 56px) + 2 * clamp(48px, 14.5vw, 66px) + 19px));
+  }
+}
+
+@media (min-width: 1080px) {
+  .komando-preview-layout {
+    --login-top: clamp(40px, 9vh, 80px);
+    min-height: max(100dvh, calc(var(--login-top) + 500px));
+  }
+
+  .komando-preview-logo-strip { flex-wrap: nowrap; }
+
+  .komando-preview-portrait {
+    display: block;
+    position: absolute;
+    inset-block-start: var(--login-top);
+    inset-inline-start: calc(50% + var(--login-column-width) / 2 + clamp(28px, 4vw, 56px));
+    width: clamp(240px, 21vw, 320px);
+    height: auto;
+    object-fit: contain;
+    pointer-events: none;
+    filter: drop-shadow(0 14px 24px rgb(0 0 0 / 35%));
+  }
+
+  .komando-preview-badge { display: none !important; }
+}
+
+
+/* Login wordmark inspired by the supplied motorsport-style lettering. */
+.komando-login-mark {
+  text-align: center;
+  margin-block-start: 16px;
+}
+.komando-login-mark-title {
+  margin: 0;
+  font-family: "Arial Black", "Segoe UI", sans-serif;
+  font-size: clamp(42px, 11vw, 68px);
+  font-weight: 950;
+  font-style: italic;
+  line-height: .98;
+  letter-spacing: -.07em;
+  white-space: nowrap;
+  padding-inline: .1em .18em;
+  color: #f4f8fa;
+  text-shadow: 0 3px #10343e;
+}
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+  .komando-login-mark-title {
+    background: linear-gradient(180deg, #fff 15%, #f3f9fc 46%, #8faab8 49%, #e5f1f5 73%, #b3c4d1 90%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    -webkit-text-stroke: .055em #071f28;
+    paint-order: stroke fill;
+    text-shadow: none;
+    filter: drop-shadow(1px 0 #24d6ee) drop-shadow(-1px 0 #24d6ee)
+      drop-shadow(0 -1px #24d6ee) drop-shadow(0 2px #167e94)
+      drop-shadow(0 4px 5px rgb(0 0 0 / 64%));
+  }
+}
+.komando-login-mark-city {
+  margin: 7px 0 0;
+  padding-inline-start: .42em;
+  color: #49daf0;
+  font-family: var(--font-space-grotesk), "Segoe UI", sans-serif;
+  font-weight: 700;
+  font-style: italic;
+  font-size: clamp(15px, 4vw, 22px);
+  line-height: 1.1;
+  letter-spacing: .42em;
+  text-shadow: 0 2px 5px rgb(0 0 0 / 70%);
+}
+@media (forced-colors: active) {
+  .komando-login-mark-title {
+    -webkit-text-fill-color: CanvasText;
+    -webkit-text-stroke: 0;
+    filter: none;
+  }
+}
+
+
+
+/* Login-only liquid glass. Keep the form itself clear of any card. */
+.komando-login-bg:has(.komando-preview-layout) {
+  color-scheme: dark;
+  background:
+    radial-gradient(ellipse 75% 56% at 88% 27%, #563185 0%, transparent 72%),
+    radial-gradient(ellipse 64% 66% at 8% 69%, #145379 0%, transparent 75%),
+    radial-gradient(ellipse 38% 25% at 49% 66%, #66235c 0%, transparent 86%),
+    linear-gradient(140deg, #0b1d36 0%, #171329 58%, #190f2d 100%);
+}
+.komando-preview-layout .komando-glass {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  display: grid;
+  gap: 13px;
+}
+.komando-preview-layout .komando-glass-input {
+  margin: 0;
+  min-height: 54px;
+  padding-inline: 22px;
+  border: 1px solid #a0ddec;
+  border-radius: 100vmax;
+  background:
+    linear-gradient(180deg, rgb(222 248 255 / 34%), transparent 23%),
+    linear-gradient(0deg, rgb(50 190 248 / 38%), transparent 34%),
+    linear-gradient(110deg, rgb(13 42 60 / 94%), rgb(15 15 40 / 96%) 63%, rgb(47 25 71 / 90%));
+  color: #f9fcff;
+  box-shadow: inset 0 2px 4px #e8faff9e, inset 0 -2px 4px #74d5ffbf,
+    inset 0 0 12px #52aaff38, 0 5px 0 #10213c, 0 10px 18px #081e405e,
+    0 7px 21px #15bdf451;
+}
+.komando-preview-layout .komando-glass-input::placeholder { color: #dce8f5; opacity: .93; }
+.komando-preview-layout .komando-glass-input:focus {
+  border-color: #f0feff;
+  outline: 2px solid #6ae4ff;
+  outline-offset: 2px;
+}
+.komando-preview-layout .komando-glass-input:-webkit-autofill {
+  -webkit-text-fill-color: #f9fcff;
+  -webkit-box-shadow: inset 0 0 0 100px #172941, 0 0 16px #38d7ff70;
+  caret-color: #f9fcff;
+}
+.komando-preview-layout .komando-btn-gold {
+  position: relative;
+  margin: 5px 0 0;
+  min-height: 58px;
+  padding: 14px 24px;
+  border-radius: 100vmax;
+  border: 1px solid #f9bfed;
+  background:
+    linear-gradient(180deg, rgb(255 230 255 / 59%), transparent 25%),
+    linear-gradient(0deg, #fba34f 0%, #ae3168 27%, #411338 70%, #652251 100%);
+  color: #fff6fc;
+  text-shadow: 0 2px 5px #280c2a;
+  box-shadow: inset 0 2px 4px #ffe4f2bc, inset 0 -3px 4px #ffd08fb8,
+    0 5px 0 #3e1748, 0 10px 14px #100e286e, 0 9px 30px #ff4db97a;
+}
+.komando-preview-layout .komando-btn-gold:focus-visible {
+  outline: 2px solid #fff1fb;
+  outline-offset: 4px;
+}
+.komando-preview-layout .komando-btn-gold:disabled { opacity: .75; }
+.komando-preview-layout .komando-glass > div:last-child {
+  margin-top: 5px;
+  color: #e3dfee !important;
+}
+@media (forced-colors: active) {
+  .komando-preview-layout .komando-glass-input,
+  .komando-preview-layout .komando-btn-gold { border: 1px solid ButtonText; }
+}
+
+
+
+/* Colored energy lives behind the portrait, not behind the form. */
+.komando-preview-portrait-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 14px 24px rgb(0 0 0 / 31%));
+}
+@media (min-width: 1080px) {
+  .komando-preview-layout {
+    --portrait-width: min(clamp(285px, 27.1vw, 390px), calc(50vw - 210px));
+    min-height: max(100dvh, calc(var(--login-top) + var(--portrait-width) * 1.53 + 24px));
+  }
+  .komando-preview-portrait {
+    inset-inline-start: calc(50% + clamp(184px, 13.4vw, 194px));
+    width: var(--portrait-width);
+    margin: 0;
+    isolation: isolate;
+    filter: none;
+  }
+  .komando-preview-portrait::before,
+  .komando-preview-portrait::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    z-index: -1;
+  }
+  .komando-preview-portrait::before {
+    inset: 2% -12% 1% -10%;
+    border-radius: 50%;
+    background:
+      radial-gradient(ellipse at 31% 42%, #40e9ffbc, transparent 47%),
+      radial-gradient(ellipse at 74% 42%, #ff55c2ab, transparent 49%),
+      radial-gradient(ellipse at 61% 68%, #8055ffad, transparent 58%);
+    filter: blur(25px);
+    animation: komando-portrait-halo 1.45s ease-in-out infinite alternate;
+  }
+  .komando-preview-portrait::after {
+    inset: -4% -17%;
+    background: conic-gradient(from 20deg at 50% 50%,
+      transparent 0deg, #f988cf8e 27deg, transparent 60deg,
+      #fbab6866 94deg, transparent 127deg, #8256ff9b 164deg,
+      transparent 202deg, #29c8ff9c 245deg, transparent 281deg,
+      #65faff81 321deg, transparent 360deg);
+    mask-image: radial-gradient(ellipse, #000 0%, #000 28%, transparent 69%);
+    filter: blur(10px);
+    animation: komando-portrait-rays 3.2s linear infinite;
+  }
+}
+@keyframes komando-portrait-halo {
+  from { transform: translate(-2%, 1%) scale(.87); }
+  to { transform: translate(3%, -2%) scale(1.09); }
+}
+@keyframes komando-portrait-rays {
+  to { transform: rotate(1turn); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .komando-preview-portrait::before,
+  .komando-preview-portrait::after { animation: none; }
+}
+

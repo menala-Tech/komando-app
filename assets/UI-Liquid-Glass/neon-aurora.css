@@ -1,0 +1,32 @@
+/* Komando Neon Aurora | dekorasi saja, tanpa dependensi. */
+.kg-dashboard.ka-theme{position:relative;isolation:isolate;background:#080c1e}
+.ka-theme .kd-shell{position:relative;z-index:1}
+.ka-scene{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:#080c1e}
+.ka-scene::before,.ka-scene::after,.ka-glint{position:absolute;content:"";pointer-events:none}
+.ka-scene::before{
+ inset:50% auto auto 50%;width:152vmax;height:152vmax;translate:-50% -50%;opacity:.9;
+ background:conic-gradient(from 30deg,#217bff 0deg,#391675 45deg,#fe428e 92deg,#351654 137deg,#ff964f 186deg,#261858 226deg,#00d9f5 278deg,#192765 321deg,#217bff 360deg);
+ animation:ka-sweep 3.2s linear infinite;
+}
+.ka-scene::after{
+ inset:0;
+ background:radial-gradient(ellipse at 49% 40%,#080c1ef0 7%,#0a0d21d9 42%,#080c1e55 100%),
+ linear-gradient(180deg,#090f2888,transparent 21%,#080c1ec9 100%);
+}
+.ka-glint{
+ inset:-8%;opacity:.76;
+ background:radial-gradient(ellipse at 7% 18%,#36f1ffb8,transparent 34%),
+ radial-gradient(ellipse at 99% 14%,#fa4ee1be,transparent 38%),
+ radial-gradient(ellipse at 10% 91%,#5739ffc7,transparent 35%),
+ radial-gradient(ellipse at 93% 81%,#ff804b94,transparent 35%);
+ animation:ka-drift 2s ease-in-out infinite alternate;
+}
+@keyframes ka-sweep{to{transform:rotate(1turn)}}
+@keyframes ka-drift{from{transform:translate3d(-3%,2%,0) scale(1)}to{transform:translate3d(3%,-2%,0) scale(1.08)}}
+.ka-theme .kd-glass:not(.kd-hero,.kd-member-card){--kd-panel:#121a31f5}
+.ka-theme .kd-head-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem}
+.ka-theme .ka-toggle{font-size:.82rem;min-height:44px}
+.ka-theme[data-motion="static"] .ka-scene::before,.ka-theme[data-motion="static"] .ka-glint{animation:none}
+@media(max-width:720px){.ka-scene::before{opacity:.75}.ka-glint{opacity:.58;animation:none}}
+@media(prefers-reduced-motion:reduce){.ka-scene::before,.ka-glint{animation:none}.ka-theme .ka-toggle{display:none}}
+@media(forced-colors:active){.ka-scene,.ka-theme .ka-toggle{display:none}}

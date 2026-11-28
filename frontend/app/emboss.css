@@ -1,0 +1,30 @@
+/* Emboss shared by all PWA routes; preserve the original text colors. */
+body {
+  --kc-emboss-text: 0 -.045em 0 rgb(255 255 255 / 16%), 0 .075em 0 #090d1b, 0 .12em .17em rgb(4 9 23 / 38%);
+  --kc-emboss-control: 0 -.055em 0 rgb(255 255 255 / 23%), 0 .075em 0 #070b18, 0 .13em .19em rgb(3 7 20 / 58%);
+  --kc-emboss-title: 0 -.028em 0 rgb(255 255 255 / 45%), 0 .027em 0 #a3b5d3, 0 .065em 0 #435677, 0 .105em 0 #1a2746, 0 .16em .23em rgb(4 8 22 / 65%);
+  text-shadow: var(--kc-emboss-text);
+}
+body :is(h1,h2,h3,h4,h5,h6,.kp-value,.kc-amount-line,.kc-id-brand strong,.iuran-summary .v,.popup-card .nom) {
+  text-shadow: var(--kc-emboss-title);
+}
+body :is(button,a,input,textarea,select,label,option,output),
+body :is(input,textarea)::placeholder {
+  text-shadow: var(--kc-emboss-control);
+}
+body :is(.kc-shell,.komando-login-bg) :is(.kg-control,.komando-tabbar a,.komando-glass-input,.komando-preview-motto-quote,.komando-preview-motto-call,.komando-login-mark-city,.kp-id,.kc-brand-sub,.kc-kicker,.kp-eyebrow) {
+  text-shadow: var(--kc-emboss-control);
+}
+@supports ((background-clip:text) or (-webkit-background-clip:text)) {
+  body .kc-wordmark,
+  body .komando-login-bg .komando-login-mark-title {
+    text-shadow:none;
+    filter:drop-shadow(1px 0 #24d6ee) drop-shadow(0 -1px #d7f9ff) drop-shadow(0 2px #167e94) drop-shadow(0 3px 0 #153458) drop-shadow(0 5px 4px #071323b3);
+  }
+}
+@media (forced-colors:active),print {
+  body,body :is(h1,h2,h3,h4,h5,h6,.kp-value,.kc-amount-line,.kc-id-brand strong,.iuran-summary .v,.popup-card .nom,button,a,input,textarea,select,label,option,output),
+  body :is(input,textarea)::placeholder,
+  body :is(.kc-shell,.komando-login-bg) :is(.kg-control,.komando-tabbar a,.komando-glass-input,.komando-preview-motto-quote,.komando-preview-motto-call,.komando-login-mark-city,.kp-id,.kc-brand-sub,.kc-kicker,.kp-eyebrow) {text-shadow:none}
+  body .kc-wordmark,body .komando-login-bg .komando-login-mark-title {filter:none;text-shadow:none}
+}

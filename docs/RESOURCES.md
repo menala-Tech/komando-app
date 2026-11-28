@@ -1,0 +1,137 @@
+# Resource IDs — KOMANDO App
+
+> Dokumen ini diisi SETELAH resource dibuat. Semua ID resmi dicatat di sini
+> supaya setiap agen AI / developer bisa reference dengan cepat.
+
+## Status: 🟢 BACKEND + FRONTEND LIVE (Login E2E tested · Deploy pending)
+
+### 🧪 Test Account (via `seedTestAnggota()`)
+- **ID:** `K-2611-0001`
+- **Password:** dihilangkan dari dokumen; jangan menyimpan kredensial di sini.
+- **Role:** admin (di whitelistAdmin)
+- **Jenis:** Bike (R2)
+- **Status:** AKTIF
+- Hapus via `removeTestAnggota()` di editor GAS saat production siap.
+
+---
+
+## Status detail:
+
+- [x] Workspace folder lokal `D:\MENALA\CODEX\Workspace\komando-app\`
+- [x] Backend GAS: 10 .gs + manifest + container-bound ke KOMANDO_MASTER
+- [x] Mockup HTML live di `http://localhost:5174/`
+- [x] Drive folder `Komando/` + 9 subfolder
+- [x] Spreadsheet `KOMANDO_MASTER` + 16 tab + 29 default config + PASSWORD_SALT + 3 trigger
+- [x] Web App deployed & tested (health + getConfig OK)
+- [x] Frontend Next.js 16 + Tailwind v4 + 3 fonts
+- [x] Login page premium (foto Ketua asli + banner Logo Bersama asli)
+- [x] `/api/gas` proxy Next → GAS
+- [x] `seedTestAnggota()` jalan → K-2611-0001 akun test siap
+- [x] **Login E2E verified** → browser → proxy → GAS → spreadsheet → session → redirect `/admin` ✓
+- [ ] **TODO owner:** isi placeholder Config (noAdminUtama, noRekening, waGrupBikeInvite, waGrupCarInvite)
+- [ ] **TODO owner:** trash accidental `15FYK...` + `1H8q...`
+- [ ] Phase berikutnya: Halaman /anggota (Kartu, Iuran, Bayar, Riwayat, Profil) — translate mockup
+- [ ] Phase berikutnya: Halaman /admin (Antrean, Verifikasi, Anggota, Dashboard, Riwayat)
+- [ ] Phase berikutnya: Halaman /ketua (Dashboard, Calon, Acara, Peraturan, Riwayat)
+- [ ] Phase berikutnya: Register flow (daftar via token) + upload bukti bayar
+- [ ] GitHub repo `menala-Tech/komando-app`
+- [ ] Vercel project `komando-app` di `rifim01-6153s-projects`
+
+---
+
+## Drive
+
+**Parent:** folder "Projek Administrasi 2026" di Drive owner
+(user menempatkan `Komando/` di sini, bukan di `1FniSu...`)
+
+| Folder | File ID |
+|---|---|
+| `Komando/` | `1ork8m42BXRt_lthsf98ggb5bJfm6Go-B` |
+| `Komando/Spreadsheet/` | `1qoDVGyIYnfZjwQM5CgkUmNiPwROvd5WK` |
+| `Komando/Foto_Anggota/` | `19MJ3MDFxSnQmeWTrzCZaHxrGOQ7pbSRL` |
+| `Komando/Foto_Anggota/KTP/` | _(ada, ID blm ter-record)_ |
+| `Komando/Foto_Anggota/Selfie/` | _(ada, ID blm ter-record)_ |
+| `Komando/Foto_Anggota/Profil/` | _(ada, ID blm ter-record)_ |
+| `Komando/Bukti_Bayar/` | _(ada, ID blm ter-record)_ |
+| `Komando/Backup_Iuran/` | _(ada, ID blm ter-record)_ |
+| `Komando/Acara/` | _(ada, ID blm ter-record)_ |
+| `Komando/Aset/` | _(ada, ID blm ter-record)_ |
+
+> Subfolder ID bisa di-resolve dinamis oleh GAS lewat helper `getKomandoSubfolder_(name)`
+> (lihat `backend/Helpers.gs`) — jadi tidak wajib ter-record di sini.
+
+**Sharing:** "Siapa saja dengan link: Pelihat" (viewer)
+> ⚠️ **Rekomendasi keamanan:** setelah setup selesai, ubah ke **"Restricted"** (hanya owner + admin spesifik). GAS Web App jalan sebagai owner, jadi PWA tetap bisa baca via Web App — tidak perlu spreadsheet public viewable. Data anggota (NIK, password hash) sensitif.
+
+---
+
+## Spreadsheet
+
+| Item | Value |
+|---|---|
+| Nama | `KOMANDO_MASTER` |
+| ID | `1_bqx3lfxyqNGbQDBnl8ql2jct_uYx6UBEYVOVKXllQY` |
+| URL | https://docs.google.com/spreadsheets/d/1_bqx3lfxyqNGbQDBnl8ql2jct_uYx6UBEYVOVKXllQY/edit |
+| Status | ⏳ Kosong (1 tab default) — butuh `setupAll()` via GAS |
+
+---
+
+## GAS Script
+
+| Item | Value |
+|---|---|
+| Nama | `KOMANDO_MASTER` (default name, container-bound) |
+| Type | Container-bound ke spreadsheet KOMANDO_MASTER |
+| Script ID | `1lWqnlWOC_fhyNKqAPQkY47mGYO0Sc86-X99_aOcOnVZ4eeFTDnrR_d2l` |
+| Editor URL | https://script.google.com/u/0/home/projects/1lWqnlWOC_fhyNKqAPQkY47mGYO0Sc86-X99_aOcOnVZ4eeFTDnrR_d2l/edit |
+| Container | KOMANDO_MASTER (`1_bqx3lfxyqNGbQDBnl8ql2jct_uYx6UBEYVOVKXllQY`) |
+| Spreadsheet akses | Via `SpreadsheetApp.openById(SPREADSHEET_ID)` di `backend/Helpers.gs` (eksplisit, bukan getActiveSpreadsheet) — tahan banting walau nanti dipanggil dari context non-active |
+| Web App URL | `https://script.google.com/macros/s/AKfycbwehYdBY7i-TYL0AGJfKOunPVkbZO5QvgtzVhj29ES_6aSdIHs1zZ2yQ5zBHycCFwfKuA/exec` |
+| Deployment ID | `AKfycbwehYdBY7i-TYL0AGJfKOunPVkbZO5QvgtzVhj29ES_6aSdIHs1zZ2yQ5zBHycCFwfKuA` |
+| Deployed | 28 Nov 2026, 03:01 WIB, v1 |
+| Standalone yg dibuat accidental | `1H8qTh8MZnjl4Fdj8VFML7YUuixBHzu6wnzWLhQDSi_fRV0aGt4vGFWJa` — **trash via Drive** |
+
+**Test endpoint:**
+```bash
+curl -L -X POST -H "Content-Type: application/json" \
+  -d '{"action":"health"}' \
+  https://script.google.com/macros/s/AKfycbwehYdBY7i-TYL0AGJfKOunPVkbZO5QvgtzVhj29ES_6aSdIHs1zZ2yQ5zBHycCFwfKuA/exec
+```
+Harus return: `{"ok":true,"data":{"service":"KOMANDO_GAS_BACKEND",...}}`
+
+**Triggers aktif (verified):**
+1. `backupAndPurgeBulanan` (CLOCK) — tgl 1 pukul 02:00 WIB
+2. `rebuildDashboardCache` (CLOCK) — tiap 1 jam
+3. `invalidateConfigCache_` (CLOCK) — tiap 10 menit
+
+**Update pada `clasp push` berikutnya:** `clasp deployments` → `clasp deploy -i AKfycbwehYdBY7i-TYL0AGJfKOunPVkbZO5QvgtzVhj29ES_6aSdIHs1zZ2yQ5zBHycCFwfKuA` supaya URL tetap sama (jangan "New deployment" tiap push — URL berubah!).
+
+---
+
+## GitHub
+
+| Item | Value |
+|---|---|
+| Repo | `menala-Tech/komando-app` |
+| Branch default | `main` |
+| URL | _(belum)_ |
+
+---
+
+## Vercel
+
+| Item | Value |
+|---|---|
+| Project | `komando-app` |
+| Team | `rifim01-6153s-projects` |
+| Domain | `komando-app.vercel.app` _(belum)_ |
+
+---
+
+## Catatan
+
+1. **Jangan hardcode** ID di kode. Baca dari Config tab atau env var.
+2. **Backup semua ID** di tempat terpisah (misal di root `D:\MENALA\CODEX\Workspace\CLAUDE.md` Bagian 5-7)
+   setelah setup selesai.
+3. **File ID Drive** — sekali dibuat, JANGAN hapus dan unlink. Kalau perlu
+   replace, overwrite in-place (pola CLAUDE.md root Bagian 14.6).

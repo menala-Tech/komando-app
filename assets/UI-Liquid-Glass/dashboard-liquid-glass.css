@@ -1,0 +1,32 @@
+.kg-dashboard{--kd-text:#f5f7ff;--kd-muted:#b6c4e1;--kd-edge:#7795d052;--kd-accent:#9fe9ff;--kd-panel:#11192e;--kd-gap:clamp(.8rem,2vw,1.5rem);color:var(--kd-text);font:15px/1.5 system-ui,sans-serif;background:radial-gradient(ellipse at 12% 0%,#294677 0%,transparent 36rem),radial-gradient(ellipse at 100% 5%,#4d2663 0%,transparent 32rem),#080e20;min-height:100vh}
+.kg-dashboard *{box-sizing:border-box}
+.kd-shell{width:min(100%,1240px);margin:auto;padding:clamp(1rem,4vw,3.5rem);padding-bottom:calc(2rem + env(safe-area-inset-bottom))}
+.kd-head,.kd-brand,.kd-toolbar,.kd-actions{display:flex;align-items:center;gap:.85rem}
+.kd-head,.kd-toolbar{justify-content:space-between;flex-wrap:wrap}
+.kd-logo{display:grid;place-items:center;width:46px;height:46px;border-radius:15px;background:linear-gradient(160deg,#b8edff,#675ae3);color:#111333;font-size:23px;font-weight:850;box-shadow:0 0 22px #668cfa55}
+.kd-brand strong{display:block;font-weight:850;letter-spacing:.16em}.kd-brand small,.kd-muted,.kd-label{color:var(--kd-muted)}
+.kd-nav{display:flex;flex-wrap:wrap;gap:.55rem;margin:1.35rem 0}
+.kd-nav .kg-control{box-shadow:inset 0 1px 2px #ffffff65,0 2px 5px #0005}
+.kd-nav [aria-current=page]{box-shadow:inset 0 1px 2px #e8f7ff,inset 0 -3px #9fe9ff,0 0 18px #41b1e644;font-weight:800}
+.kd-glass{min-width:0;border:1px solid var(--kd-edge);border-radius:22px;background:linear-gradient(155deg,#ffffff15,transparent 62%),var(--kd-panel);box-shadow:inset 0 1px #ffffff2b,0 15px 44px #0003;padding:clamp(1rem,2.5vw,1.65rem)}
+.kd-hero{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;background:radial-gradient(ellipse at 95% 0%,#ae71fa44,transparent 65%),linear-gradient(120deg,#1a3153,#212346 72%,#34203e)}
+.kd-eyebrow{margin:0;font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;font-weight:800;color:var(--kd-accent)}
+.kd-hero h1{font-size:clamp(1.75rem,4.5vw,3.35rem);line-height:1.12;letter-spacing:-.045em;margin:.3rem 0 .55rem}
+.kd-hero p:last-child,.kd-glass p:last-child{margin-bottom:0}
+.kd-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--kd-gap);margin-block:var(--kd-gap)}
+.kd-detail{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:var(--kd-gap);margin-block:var(--kd-gap)}
+.kd-stat{display:block;font-size:clamp(1.35rem,3vw,2rem);letter-spacing:-.035em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kd-stat[data-state=success]{color:#a9efcb}
+.kd-status{display:inline-flex;border:1px solid #75e0ac57;border-radius:999px;padding:.22rem .63rem;background:#416c624a;color:#b8f2d7;font-size:.76rem;font-weight:750}
+.kd-status[data-state=pending]{border-color:#ffda8757;background:#80643344;color:#ffe0a3}
+.kd-glass h2{font-size:1.13rem;margin:0 0 .65rem}.kd-actions{flex-wrap:wrap;margin-top:.85rem}
+.kd-list{margin:0;padding:0;list-style:none}
+.kd-list li{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap;padding:.75rem 0;border-top:1px solid #b8caff24}
+.kd-toolbar{margin-bottom:.8rem}.kd-toolbar h2{margin:0}.kd-table-wrap{overflow-x:auto}.kd-table{border-collapse:collapse;width:100%;text-align:left;font-variant-numeric:tabular-nums}.kd-table th,.kd-table td{padding:.7rem .5rem;border-bottom:1px solid #b8caff24}.kd-table th{color:var(--kd-muted);font-size:.8rem}
+.kd-form{display:grid;gap:.8rem}.kd-form label{display:grid;gap:.3rem}.kd-form select,.kd-form input{width:100%}
+.kd-member-card{background:radial-gradient(ellipse at 85% 0%,#6356a8,transparent 58%),linear-gradient(120deg,#102647,#25224d);display:grid;gap:.7rem;min-height:210px;align-content:space-between}
+.kd-notice{border-inline-start:3px solid #c490ff;padding:.45rem .8rem;margin:.9rem 0 0;background:#c490ff14;color:#e4d5fb}
+.kd-shell :focus-visible{outline:2px solid #a6ebff;outline-offset:4px}
+@media (max-width:720px){.kd-detail{grid-template-columns:minmax(0,1fr)}.kd-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.kd-hero .kg-control{width:100%}}
+@media (max-width:420px){.kd-nav .kg-control{flex:1 1 29%;padding-inline:.55rem}.kd-stat{font-size:1.35rem}.kd-table td,.kd-table th{padding-inline:.3rem}}
+@media (forced-colors:active){.kd-glass,.kd-status,.kd-logo{border:1px solid CanvasText}.kd-nav [aria-current=page]{outline:2px solid Highlight}}

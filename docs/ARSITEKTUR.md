@@ -1,0 +1,158 @@
+# Arsitektur KOMANDO App
+
+## Overview
+
+**1 PWA Next.js (3 role) + 1 GAS Web App + 1 Spreadsheet + Drive folders.**
+
+```
+┌─────────────┐    HTTPS POST    ┌──────────────┐
+│  PWA Next   │ ────────────────▶│ GAS Web App  │
+│  (Vercel)   │ ◀────────────────│ (Code.gs)    │
+└─────────────┘                  └──────┬───────┘
+                                        │ SpreadsheetApp API
+                                        ▼
+                                 ┌──────────────┐
+                                 │ KOMANDO      │
+                                 │ MASTER       │
+                                 │ (16 tab)     │
+                                 └──────┬───────┘
+                                        │ DriveApp API
+                                        ▼
+                                 ┌──────────────┐
+                                 │ Drive Folder │
+                                 │ Komando/     │
+                                 └──────────────┘
+```
+
+## Spreadsheet KOMANDO_MASTER (16 tab)
+
+| # | Tab | Fungsi |
+|---|---|---|
+| 1 | `Config` | Key-value settings (nominal iuran, no WA, template, dll) — editable live |
+| 2 | `Antrean` | Calon anggota menunggu review admin/ketua |
+| 3 | `Anggota_Bike` | Driver R2 aktif |
+| 4 | `Anggota_Car` | Driver R4 aktif |
+| 5 | `Iuran_Bike` | Grid 12 bulan × anggota R2 (checkbox lunas) |
+| 6 | `Iuran_Car` | Grid 12 bulan × anggota R4 |
+| 7 | `Bukti` | Log upload bukti (60 hari aktif, lebih tua → Bukti_Archive) |
+| 8 | `Keuangan` | Pemasukan + pengeluaran komunitas |
+| 9 | `Peraturan` | Aturan komunitas editable dari PWA Ketua |
+| 10 | `Acara` | Poster acara + tgl mulai-selesai (upload dari PWA Ketua) |
+| 11 | `Log` | Audit semua aksi (90 hari aktif) |
+| 12 | `Token` | Session JWT-like + token form daftar (TTL 7 hari) |
+| 13 | `Dashboard_Cache` | Snapshot stat untuk dashboard instant |
+| 14 | `Arsip_Anggota` | Anggota NONAKTIF/KELUAR >30 hari |
+| 15 | `Bukti_Archive` | Bukti >60 hari |
+| 16 | `Log_Archive` | Log >90 hari |
+| + | `Backup_Iuran_YYYYMM` | Dibuat dinamis tiap tgl 1 (snapshot bulan lalu) |
+
+## Struktur Folder Drive
+
+```
+Parent: 1FniSuPTI1DbnrUpt5LaaUfeOlclUpuZT
+└── Komando/
+    ├── Spreadsheet/
+    │   └── KOMANDO_MASTER
+    ├── Foto_Anggota/
+    │   ├── KTP/
+    │   ├── Selfie/
+    │   └── Profil/
+    ├── Bukti_Bayar/
+    │   ├── 2026-11/
+    │   ├── 2026-12/
+    │   └── ...
+    ├── Backup_Iuran/
+    │   └── YYYY-MM/
+    ├── Acara/
+    └── Aset/
+        ├── Logo_Bersama.png
+        ├── Logo_Bike_R2.png
+        ├── Logo_Car_R4.png
+        └── Foto_Ketua.png
+```
+
+## PWA Routes
+
+```
+/                     → redirect ke /login kalau belum auth
+/login                → form ID + password + motto + ketua + logo bersama
+/minta-akses          → tombol WA ke admin
+/daftar/[token]       → form daftar (butuh token bertanggal kedaluwarsa)
+/anggota
+  /kartu              → kartu anggota digital (default landing)
+  /iuran              → grid 12 bulan tahun berjalan
+  /bayar              → form upload bukti
+  /riwayat            → history transaksi
+  /profil             → data diri + ganti password + pengunduran diri
+/admin
+  /antrean            → calon anggota review
+  /verifikasi         → bukti bayar pending
+  /anggota            → daftar 2292 anggota + nonaktifkan
+  /dashboard          → stat gabungan Bike+Car
+  /riwayat            → transaksi semua anggota + export CSV
+  /config             → shortcut buka Config tab di spreadsheet
+/ketua
+  /dashboard          → eksekutif stat + anggota rajin
+  /calon              → review calon (sama dengan admin, beda UI)
+  /acara              → upload poster + set tanggal
+  /aturan             → editor Markdown peraturan
+  /riwayat            → total penerimaan + tren bulanan
+  /profil
+```
+
+## GAS Actions (dipanggil via POST)
+
+Lihat `backend/WebApp.gs` → `ACTION_ROUTES`.
+
+Request format:
+```json
+{
+  "action": "login",
+  "sessionToken": "optional-token-for-authed-calls",
+  "payload": { ... }
+}
+```
+
+Response format:
+```json
+{ "ok": true, "data": { ... } }
+// atau
+{ "ok": false, "error": "..." }
+```
+
+## Notifikasi Strategy
+
+| Channel | Kapan | Trigger |
+|---|---|---|
+| Popup PWA | Saat anggota buka PWA & belum bayar bulan ini | PWA load → `cekStatusIuran` |
+| Broadcast grup WA | Reminder tgl 5/15/25 | Admin klik bookmarklet → WA Web |
+| DM WA Individu | Tunggakan >2 bulan | Admin pilih di bookmarklet → loop |
+| wa.me manual | Konfirmasi daftar, bukti bayar, reset pw | Tombol di PWA → buka WA |
+| `navigator.share()` | Ketua/Admin share ke grup/kontak pilihan | Tombol di PWA → native share |
+
+**TIDAK pakai Firebase/FCM** — popup PWA-only + WA Web via bookmarklet.
+
+## Backup & Purge Otomatis
+
+**Trigger:** Tanggal 1 pukul 02:00 WIB (`backupAndPurgeBulanan` di `Backup_Purge.gs`).
+
+**Yang dibackup + dipurge:**
+- `Iuran_Bike`/`Iuran_Car` bulan lalu → snapshot ke `Backup_Iuran_YYYYMM` + Drive XLSX
+- `Bukti` baris bulan lalu → ZIP ke Drive, pindah ke `Bukti_Archive`
+- `Log` >90 hari → `Log_Archive`
+- Anggota NONAKTIF/KELUAR >30 hari → `Arsip_Anggota`
+- `Dashboard_Cache` rebuild
+
+**Yang TIDAK pernah dipurge (proteksi mutlak):**
+- `Config`, `Peraturan`, `Keuangan`, `Token`
+- `Anggota_Bike`/`Anggota_Car` status AKTIF
+- Semua file di `Komando/Backup_Iuran/` (snapshot keamanan)
+
+**Fail-safe:** backup Drive HARUS sukses sebelum purge. Marker PropertiesService cegah double-run.
+
+## Config Tab — Kunci Fleksibilitas
+
+Admin ganti nominal iuran, nomor WA admin, template broadcast, link grup — semua
+tanpa redeploy PWA atau GAS. PWA + bookmarklet refresh dari cache tiap 5-10 menit.
+
+Lihat `backend/Config.gs` → `setupConfigDefaults()` untuk daftar lengkap key.

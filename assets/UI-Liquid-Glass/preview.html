@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Komando Liquid Glass UI Kit</title>
+<link rel="stylesheet" href="liquid-glass.css">
+<style>
+body{margin:0;padding:clamp(16px,5vw,54px);min-height:100vh;box-sizing:border-box;background:radial-gradient(at 0 70%,#154668,transparent 60%),radial-gradient(at 95% 7%,#503372,transparent 65%),#11172a;color:#f0f5ff;font:16px/1.5 system-ui}
+main{max-width:760px;margin:auto}h1{margin-bottom:.25rem}p{margin-top:0;color:#c9d9ec}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:14px;margin-block:25px}
+.card{min-width:0;padding:17px;border:1px solid #cde9ff42;border-radius:18px;background:#0d173e55}
+h2{font-size:1rem;margin:0 0 13px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.column{display:grid;gap:.8rem}
+</style>
+<main>
+  <h1>Komando Liquid Glass</h1>
+  <p>Pratinjau desain. Semua aksi di halaman ini hanya contoh; tidak terhubung data.</p>
+  <div class="gallery">
+    <section class="card"><h2>Tombol dan tautan</h2><div class="row">
+      <button class="kg-control" type="button">Aksi utama</button><button class="kg-control" data-tone="pink" type="button">Lanjut</button>
+      <button class="kg-control" data-tone="danger" type="button">Batalkan</button><button class="kg-control" type="button" disabled>Memproses…</button>
+    </div></section>
+    <section class="card"><h2>Pencarian dan pilihan</h2><div class="column">
+      <input class="kg-control kg-field" data-tone="silver" type="search" aria-label="Cari" placeholder="Cari data contoh">
+      <select class="kg-control kg-select" data-tone="green" aria-label="Status"><option>Semua status</option><option>Aktif</option></select>
+    </div></section>
+    <section class="card"><h2>Ikon dan switch</h2><div class="row">
+      <button class="kg-control kg-icon" data-tone="blue" type="button" aria-label="Cari">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg>
+      </button>
+      <button class="kg-control kg-switch" type="button" data-tone="blue" role="switch" aria-checked="false" id="demo-switch">Notifikasi<span class="kg-switch-track" aria-hidden="true"></span></button>
+    </div></section>
+    <section class="card"><h2>Navigasi tab</h2><nav class="kg-tabs" aria-label="Contoh tab">
+      <a href="#beranda" id="beranda" class="kg-control" data-tone="blue" aria-current="page">Beranda</a>
+      <a href="#riwayat" id="riwayat" class="kg-control">Riwayat</a>
+      <a href="#profil" id="profil" class="kg-control">Profil</a>
+    </nav></section>
+  </div>
+</main>
+<script>
+const control=document.querySelector('#demo-switch');
+control.addEventListener('click',()=>control.setAttribute('aria-checked',String(control.getAttribute('aria-checked')!=='true')));
+</script>
+</html>

@@ -1,0 +1,18 @@
+/* Preview only. Keep scoped to authenticated surfaces when integrating. */
+.kg-dashboard{font-family:var(--font-inter,"Segoe UI",system-ui),sans-serif}
+.kg-dashboard .kd-hero{background:none;border:0;border-radius:0;box-shadow:none;padding:clamp(.7rem,2.7vw,2rem) 0 1.2rem}
+.kg-dashboard :is(.kd-hero h1,.kd-reminder h2){font-family:var(--font-space-grotesk,Bahnschrift),"Trebuchet MS",sans-serif;font-weight:700;letter-spacing:-.04em}
+.kg-dashboard .kd-hero h1{overflow-wrap:anywhere}
+.kg-dashboard .kd-head{border-bottom:1px solid #7795d052;padding-bottom:.8rem}
+.kd-idcard{background:radial-gradient(ellipse at 100% 0%,#b62141,transparent 66%),linear-gradient(135deg,#401729,#741b36);border-color:#f6ba6766}
+.kd-reminder{box-sizing:border-box;width:min(440px,calc(100% - 32px));max-height:calc(100dvh - 32px);margin:auto;padding:clamp(18px,4vw,30px);overflow:auto;border:1px solid #9d9ad883;border-radius:24px;color:#f7f7ff;background:radial-gradient(ellipse at 100% 0%,#472761,transparent 68%),#131a30;box-shadow:inset 0 1px #ffffff48,0 20px 70px #040612ad}
+.kd-reminder::backdrop{background:#060a1b8c}
+.kd-reminder small{display:block;text-transform:uppercase;letter-spacing:.15em;color:#c5bfff;font-size:.71rem;font-weight:800}
+.kd-reminder h2{font-size:clamp(1.7rem,5vw,2.25rem);margin:.25rem 0 .6rem;line-height:1.13}
+.kd-reminder p{color:#d3d9ef;margin:.6rem 0 1rem;font-size:1rem}
+.kd-reminder .kd-amount{background:#080f22b3;border:1px solid #a4c7ff42;border-radius:14px;padding:.68rem .85rem;margin:1rem 0;display:grid;gap:.12rem}
+.kd-amount strong{font-size:1.38rem;font-variant-numeric:tabular-nums}
+.kd-reminder .kd-actions{display:grid;grid-template-columns:1fr 1fr;margin:0}
+.kd-reminder .kd-actions .kg-control{width:100%}
+@media(max-width:420px){.kd-reminder .kd-actions{grid-template-columns:1fr}}
+@media(forced-colors:active){.kd-reminder,.kd-reminder .kd-amount{border:1px solid CanvasText}}

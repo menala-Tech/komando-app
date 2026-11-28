@@ -1,0 +1,472 @@
+/**
+ * Actions untuk role Anggota (termasuk calon anggota yang belum punya akun).
+ * Implementasi skeleton — isi logic saat Phase 2.
+ */
+
+function mintaAkses_(payload) {
+  const wa = String(payload.wa || '').replace(/[^0-9]/g, '');
+  const nama = String(payload.nama || '').trim();
+  const jenis = payload.jenis === 'Car' ? 'Car' : 'Bike';
+  if (!wa || !nama) return { ok: false, error: 'WA dan nama wajib diisi' };
+  if (wa.length < 10 || wa.length > 15) return { ok: false, error: 'Nomor WA tidak valid' };
+
+  withLock_(function () {
+    const sh = getSheet_('Antrean');
+    const row = sh.getLastRow() + 1;
+    sh.appendRow([
+      new Date(), randomToken_(16), nama, wa, jenis, '', '', 'MENUNGGU_REVIEW'
+    ]);
+    // Paksa kolom WA (D) jadi plain text supaya tidak dikonversi 6.28e+13
+    sh.getRange(row, 4).setNumberFormat('@').setValue(wa);
+  });
+
+  logAudit_(wa, 'MINTA_AKSES', nama, { jenis: jenis });
+  return { ok: true, data: { pesan: 'Permintaan dikirim. Admin akan menghubungi via WA.' } };
+}
+
+/**
+ * Cari baris Antrean dengan token tertentu. Return { row, data } atau null.
+ * Schema: timestamp(A), requestId(B), nama(C), wa(D), jenis(E),
+ *         tokenDaftar(F), expiry(G), status(H)
+ */
+function findAntreanByToken_(token) {
+  const t = String(token || '').trim();
+  if (!t) return null;
+  const sh = getSheet_('Antrean');
+  const last = sh.getLastRow();
+  if (last < 2) return null;
+  const vals = sh.getRange(2, 1, last - 1, 8).getValues();
+  for (var i = 0; i < vals.length; i++) {
+    if (String(vals[i][5]).trim() === t) {
+      return { row: i + 2, data: vals[i] };
+    }
+  }
+  return null;
+}
+
+/**
+ * Cek token dari URL /daftar?token=... supaya form bisa pre-fill nama/WA/jenis
+ * dan menolak token kadaluarsa/sudah dipakai sebelum user isi form panjang.
+ */
+function cekTokenDaftar_(payload) {
+  const found = findAntreanByToken_(payload && payload.token);
+  if (!found) return { ok: false, error: 'Token tidak ditemukan' };
+  const r = found.data;
+  const expiry = r[6] instanceof Date ? r[6] : new Date(r[6]);
+  if (!expiry || isNaN(expiry.getTime())) return { ok: false, error: 'Token tidak valid' };
+  if (expiry < new Date()) return { ok: false, error: 'Token kadaluarsa' };
+  const status = String(r[7] || '').toUpperCase();
+  if (status !== 'DIKONFIRMASI') {
+    return { ok: false, error: 'Token belum dikonfirmasi admin atau sudah dipakai' };
+  }
+  return {
+    ok: true,
+    data: { nama: r[2], wa: r[3], jenis: r[4] || 'Bike', expiry: expiry.toISOString() }
+  };
+}
+
+/**
+ * Daftar anggota baru pakai token dari antrean.
+ * Payload: { token, nik, alamat, tglLahir, plat, password,
+ *            fotoKtpDataUrl, fotoSelfieDataUrl }
+ * Return sessionToken + ID anggota (auto-login).
+ */
+function daftar_(payload) {
+  const found = findAntreanByToken_(payload && payload.token);
+  if (!found) return { ok: false, error: 'Token tidak ditemukan' };
+  const r = found.data;
+  const expiry = r[6] instanceof Date ? r[6] : new Date(r[6]);
+  if (!expiry || isNaN(expiry.getTime()) || expiry < new Date()) {
+    return { ok: false, error: 'Token kadaluarsa' };
+  }
+  if (String(r[7] || '').toUpperCase() !== 'DIKONFIRMASI') {
+    return { ok: false, error: 'Token sudah dipakai atau belum dikonfirmasi admin' };
+  }
+
+  const nama = String(r[2] || '').trim();
+  const wa = String(r[3] || '').trim();
+  const jenis = String(r[4] || 'Bike');
+  const tabName = jenis === 'Car' ? 'Anggota_Car' : 'Anggota_Bike';
+  const iuranTab = jenis === 'Car' ? 'Iuran_Car' : 'Iuran_Bike';
+
+  const nik = String(payload.nik || '').trim();
+  const alamat = String(payload.alamat || '').trim();
+  const tglLahir = String(payload.tglLahir || '').trim();
+  const plat = String(payload.plat || '').trim();
+  const password = String(payload.password || '');
+
+  if (!nik || nik.length < 10) return { ok: false, error: 'NIK tidak valid' };
+  if (!alamat) return { ok: false, error: 'Alamat wajib diisi' };
+  if (!tglLahir) return { ok: false, error: 'Tanggal lahir wajib diisi' };
+  if (!plat) return { ok: false, error: 'Plat kendaraan wajib diisi' };
+  if (password.length < 8) return { ok: false, error: 'Password minimal 8 karakter' };
+
+  // Upload foto KTP + Selfie (wajib, pakai validasi magic byte yang sama)
+  function uploadFotoAnggota_(dataUrl, subfolder, baseName) {
+    const m = String(dataUrl || '').match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);
+    if (!m) return { ok: false, error: 'Format foto ' + baseName + ' tidak valid' };
+    const mime = m[1];
+    var bytes;
+    try { bytes = Utilities.base64Decode(m[2]); } catch (err) {
+      return { ok: false, error: 'Foto ' + baseName + ' tidak dapat didecode' };
+    }
+    if (bytes.length > FOTO_PROFIL_MAX_BYTES) return { ok: false, error: 'Foto ' + baseName + ' > 5 MB' };
+    if (!validateFotoBytes_(bytes, mime)) {
+      return { ok: false, error: 'Isi foto ' + baseName + ' tidak cocok tipe yang diklaim' };
+    }
+    const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
+    const folder = getOrCreateKomandoSubfolder_(subfolder);
+    const blob = Utilities.newBlob(bytes, mime, baseName + '.' + ext);
+    const file = folder.createFile(blob);
+    try { file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE); } catch (e) {}
+    return { ok: true, id: file.getId() };
+  }
+
+  const ktpUp = uploadFotoAnggota_(payload.fotoKtpDataUrl, 'Foto_KTP', 'ktp_' + nama.replace(/\s+/g,'_'));
+  if (!ktpUp.ok) return { ok: false, error: ktpUp.error };
+  const selfieUp = uploadFotoAnggota_(payload.fotoSelfieDataUrl, 'Foto_Selfie', 'selfie_' + nama.replace(/\s+/g,'_'));
+  if (!selfieUp.ok) {
+    try { DriveApp.getFileById(ktpUp.id).setTrashed(true); } catch (e) {}
+    return { ok: false, error: selfieUp.error };
+  }
+
+  const result = withLock_(function () {
+    const idAnggota = nextIdAnggota_();
+    const pwHash = hashPassword_(password);
+    const now = new Date();
+
+    // Schema Anggota: ID, Nama, NIK, WA, Alamat, TglLahir, Plat, FotoKTP_URL,
+    //                 FotoSelfie_URL, PasswordHash, Status, TglGabung, FotoProfil_URL
+    const anggotaSh = getSheet_(tabName);
+    const newRow = anggotaSh.getLastRow() + 1;
+    anggotaSh.appendRow([
+      idAnggota, nama, nik, wa, alamat, tglLahir, plat,
+      ktpUp.id, selfieUp.id, pwHash, 'AKTIF', now, ''
+    ]);
+    // Kolom C (NIK) dan D (WA) adalah string digit panjang; Sheet default-nya
+    // auto-detect angka → bisa jadi 3.17e+15. Paksa text supaya utuh.
+    anggotaSh.getRange(newRow, 3).setNumberFormat('@').setValue(nik);
+    anggotaSh.getRange(newRow, 4).setNumberFormat('@').setValue(wa);
+
+    // Baris kosong di tab Iuran (Jan..Des checkbox false, total 0)
+    try {
+      const iuranSh = getSheet_(iuranTab);
+      const row = [idAnggota, nama];
+      for (var m = 0; m < 12; m++) row.push(false);
+      row.push(0);
+      iuranSh.appendRow(row);
+    } catch (e) { /* tab mungkin belum tersedia di env test */ }
+
+    // Tandai Antrean selesai (status DAFTAR_SELESAI, hapus token supaya tidak bisa dipakai lagi)
+    const antSh = getSheet_('Antrean');
+    antSh.getRange(found.row, 6).setValue(''); // hapus token
+    antSh.getRange(found.row, 8).setValue('DAFTAR_SELESAI');
+
+    return { idAnggota };
+  });
+
+  const session = createSession_(result.idAnggota, 'anggota');
+  logAudit_(result.idAnggota, 'DAFTAR_OK', nama, { jenis: jenis });
+
+  return {
+    ok: true,
+    data: {
+      sessionToken: session.token,
+      expiry: session.expiry,
+      idAnggota: result.idAnggota,
+      role: 'anggota',
+      jenis: jenis
+    }
+  };
+}
+
+function getProfil_(payload, sessionToken) {
+  const sess = requireRole_(sessionToken, ['anggota', 'admin', 'ketua']);
+  const found = findAnggota_(sess.idAnggota);
+  if (!found) return { ok: false, error: 'Anggota tidak ditemukan' };
+  const d = found.data;
+  // Schema: ID, Nama, NIK, WA, Alamat, TglLahir, Plat, FotoKTP_URL, FotoSelfie_URL, PasswordHash, Status, TglGabung, FotoProfil_URL
+  const jenis = found.tabName === 'Anggota_Bike' ? 'Bike' : 'Car';
+  // fotoProfil tidak lagi dipapar sebagai URL publik; klien ambil bytes via getFotoProfil.
+  const hasFotoProfil = !!String(d[12] || '').trim();
+  return {
+    ok: true,
+    data: {
+      id: d[0],
+      nama: d[1],
+      nik: maskNik_(d[2]),
+      wa: maskPhone_(d[3]),
+      alamat: d[4] || '',
+      tglLahir: fmtDate_(d[5]),
+      plat: d[6] || '',
+      fotoSelfie_URL: d[8] || '',
+      status: d[10] || 'AKTIF',
+      tglGabung: fmtDate_(d[11]),
+      hasFotoProfil,
+      jenis,
+      role: sess.role
+    }
+  };
+}
+
+/**
+ * Konstanta validasi foto profil.
+ * Catatan: Apps Script ContentService membatasi respons ~50MB; file 5MB yang
+ * di-base64 encode jadi ~6.7MB — masih aman.
+ */
+var FOTO_PROFIL_MAX_BYTES = 5 * 1024 * 1024;
+var FOTO_PROFIL_MIMES = ['image/png', 'image/webp', 'image/jpeg'];
+var FOTO_PROFIL_MIME_SIG = {
+  'image/png':  [0x89, 0x50, 0x4E, 0x47],
+  'image/jpeg': [0xFF, 0xD8, 0xFF],
+  'image/webp': null // dicek via container RIFF+WEBP
+};
+
+function validateFotoBytes_(bytes, mime) {
+  // Utilities.base64Decode mengembalikan Byte[] bertanda (-128..127);
+  // normalisasi ke 0..255 lewat & 0xFF sebelum cocokkan magic bytes.
+  function b(i) { return bytes[i] & 0xFF; }
+  if (mime === 'image/png') {
+    return bytes.length >= 8 &&
+      b(0) === 0x89 && b(1) === 0x50 && b(2) === 0x4E && b(3) === 0x47;
+  }
+  if (mime === 'image/jpeg') {
+    return bytes.length >= 3 && b(0) === 0xFF && b(1) === 0xD8 && b(2) === 0xFF;
+  }
+  if (mime === 'image/webp') {
+    return bytes.length >= 12 &&
+      b(0) === 0x52 && b(1) === 0x49 && b(2) === 0x46 && b(3) === 0x46 &&
+      b(8) === 0x57 && b(9) === 0x45 && b(10) === 0x42 && b(11) === 0x50;
+  }
+  return false;
+}
+
+/**
+ * Upload foto profil pribadi anggota.
+ * Payload: { dataUrl: "data:image/...;base64,...." }
+ * Identitas DARI SESI, bukan klien. Anggota hanya boleh menulis foto dirinya.
+ * File disimpan di Drive Komando/Foto_Profil/, tidak diubah izin menjadi publik,
+ * hanya ID yang disimpan di sheet.
+ */
+function uploadFotoProfil_(payload, sessionToken) {
+  const sess = requireRole_(sessionToken, ['anggota', 'admin', 'ketua']);
+  const idAnggota = sess.idAnggota; // ABAIKAN payload.idAnggota
+  const dataUrl = String(payload && payload.dataUrl || '');
+  const m = dataUrl.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);
+  if (!m) return { ok: false, error: 'Format dataUrl tidak valid' };
+  const mime = m[1];
+  if (FOTO_PROFIL_MIMES.indexOf(mime) === -1) {
+    return { ok: false, error: 'Tipe tidak didukung (PNG/JPEG/WebP saja)' };
+  }
+  var bytes;
+  try {
+    bytes = Utilities.base64Decode(m[2]);
+  } catch (err) {
+    return { ok: false, error: 'base64 tidak dapat didecode' };
+  }
+  if (bytes.length > FOTO_PROFIL_MAX_BYTES) {
+    return { ok: false, error: 'Ukuran melebihi 5 MB' };
+  }
+  if (!validateFotoBytes_(bytes, mime)) {
+    return { ok: false, error: 'Isi file tidak cocok dengan tipe yang diklaim' };
+  }
+
+  const found = findAnggota_(idAnggota);
+  if (!found) return { ok: false, error: 'Anggota tidak ditemukan' };
+
+  const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
+  const filename = idAnggota + '.' + ext;
+  const blob = Utilities.newBlob(bytes, mime, filename);
+
+  const result = withLock_(function () {
+    const folder = getOrCreateKomandoSubfolder_('Foto_Profil');
+    // Trash file lama kalau ada (jangan biarkan orphan di Drive).
+    const sh = getSheet_(found.tabName);
+    const oldId = String(sh.getRange(found.row, 13).getValue() || '').trim();
+    if (oldId) {
+      try { DriveApp.getFileById(oldId).setTrashed(true); } catch (err) { /* sudah hilang */ }
+    }
+    const file = folder.createFile(blob).setName(filename);
+    // Pastikan file TIDAK dipublikasikan (default: private, tapi explicit).
+    try { file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE); } catch (err) { /* ignore */ }
+    sh.getRange(found.row, 13).setValue(file.getId());
+    return { id: file.getId(), mime: mime, bytes: bytes.length };
+  });
+
+  logAudit_(idAnggota, 'UPLOAD_FOTO_PROFIL', result.id, { bytes: result.bytes, mime: result.mime });
+  return { ok: true, data: { hasFotoProfil: true, mime: result.mime, bytes: result.bytes } };
+}
+
+/**
+ * Ambil foto profil milik sendiri sebagai data URL base64.
+ * Admin/ketua boleh ambil foto anggota lain dengan payload.idAnggota.
+ * Tidak pernah mengembalikan URL Drive publik.
+ */
+function getFotoProfil_(payload, sessionToken) {
+  const sess = requireRole_(sessionToken, ['anggota', 'admin', 'ketua']);
+  var targetId = sess.idAnggota;
+  const requested = String(payload && payload.idAnggota || '').toUpperCase();
+  if (requested && requested !== sess.idAnggota.toUpperCase()) {
+    if (sess.role === 'admin' || sess.role === 'ketua') {
+      targetId = requested;
+    } else {
+      return { ok: false, error: 'FORBIDDEN: tidak boleh baca foto anggota lain' };
+    }
+  }
+  const found = findAnggota_(targetId);
+  if (!found) return { ok: false, error: 'Anggota tidak ditemukan' };
+  const fileId = String(found.data[12] || '').trim();
+  if (!fileId) return { ok: true, data: { hasFotoProfil: false, dataUrl: null } };
+  var file;
+  try {
+    file = DriveApp.getFileById(fileId);
+  } catch (err) {
+    return { ok: false, error: 'File foto tidak dapat diambil' };
+  }
+  const blob = file.getBlob();
+  const mime = blob.getContentType();
+  if (FOTO_PROFIL_MIMES.indexOf(mime) === -1) {
+    return { ok: false, error: 'Tipe file di Drive tidak didukung' };
+  }
+  const b64 = Utilities.base64Encode(blob.getBytes());
+  return {
+    ok: true,
+    data: {
+      hasFotoProfil: true,
+      mime: mime,
+      dataUrl: 'data:' + mime + ';base64,' + b64
+    }
+  };
+}
+
+/**
+ * Hapus foto profil milik sendiri dari Drive + kolom sheet.
+ */
+function hapusFotoProfil_(payload, sessionToken) {
+  const sess = requireRole_(sessionToken, ['anggota', 'admin', 'ketua']);
+  const idAnggota = sess.idAnggota;
+  const found = findAnggota_(idAnggota);
+  if (!found) return { ok: false, error: 'Anggota tidak ditemukan' };
+  withLock_(function () {
+    const sh = getSheet_(found.tabName);
+    const oldId = String(sh.getRange(found.row, 13).getValue() || '').trim();
+    if (oldId) {
+      try { DriveApp.getFileById(oldId).setTrashed(true); } catch (err) { /* ignore */ }
+    }
+    sh.getRange(found.row, 13).setValue('');
+  });
+  logAudit_(idAnggota, 'HAPUS_FOTO_PROFIL', '', null);
+  return { ok: true, data: { hasFotoProfil: false } };
+}
+
+function uploadBukti_(payload, sessionToken) {
+  const sess = requireRole_(sessionToken, ['anggota']);
+  // TODO Phase 3: terima file base64, upload ke Drive folder Bukti_Bayar/YYYY-MM/,
+  // append ke tab Bukti dengan status PENDING, return URL bukti.
+  return { ok: false, error: 'NOT_IMPLEMENTED: uploadBukti_ (Phase 3)' };
+}
+
+function cekStatusIuran_(payload, sessionToken) {
+  const sess = requireRole_(sessionToken, ['anggota', 'admin', 'ketua']);
+  const found = findAnggota_(sess.idAnggota);
+  if (!found) return { ok: false, error: 'Anggota tidak ditemukan' };
+
+  const jenis = found.tabName === 'Anggota_Bike' ? 'Bike' : 'Car';
+  const iuranTab = 'Iuran_' + jenis;
+  const sh = getSheet_(iuranTab);
+
+  // Tab iuran schema: ID (A), Nama (B), Jan..Des (C..N), TotalLunas (O)
+  const last = sh.getLastRow();
+  let iuranRow = null;
+  if (last >= 2) {
+    const ids = sh.getRange(2, 1, last - 1, 1).getValues().flat();
+    const idx = ids.findIndex((x) => String(x).toUpperCase() === String(sess.idAnggota).toUpperCase());
+    if (idx >= 0) {
+      iuranRow = sh.getRange(idx + 2, 1, 1, sh.getLastColumn()).getValues()[0];
+    }
+  }
+
+  const now = new Date();
+  const currentMonth = now.getMonth(); // 0=Jan
+  const currentYear = now.getFullYear();
+  const months = [];
+  for (let i = 0; i < 12; i++) {
+    const val = iuranRow ? iuranRow[2 + i] : null;
+    const paid = val === true || String(val).toUpperCase() === 'TRUE';
+    months.push({
+      bulan: BULAN_ID_SHORT[i],
+      bulanFull: BULAN_ID[i],
+      index: i,
+      paid,
+      current: i === currentMonth,
+      future: i > currentMonth
+    });
+  }
+
+  const nominalIuran = Number(getConfigValue_('nominalIuranFlat') || 50000);
+  const bulanLunas = months.filter((m) => m.paid).length;
+  const perluReminder = !months[currentMonth].paid;
+  const config = getConfigAll_();
+  const popupTemplate = (config.templatePopupBelumBayar || '')
+    .replace(/{nama}/g, String(sess.idAnggota))
+    .replace(/{bulan}/g, BULAN_ID[currentMonth] + ' ' + currentYear)
+    .replace(/{nominal}/g, Number(nominalIuran).toLocaleString('id-ID'));
+
+  return {
+    ok: true,
+    data: {
+      tahun: currentYear,
+      currentMonthIdx: currentMonth,
+      currentMonthLabel: BULAN_ID[currentMonth],
+      perluReminder,
+      months,
+      bulanLunas,
+      nominalIuran,
+      totalLunas: bulanLunas * nominalIuran,
+      popupTemplate
+    }
+  };
+}
+
+function gantiPassword_(payload, sessionToken) {
+  const sess = requireRole_(sessionToken, ['anggota', 'admin', 'ketua']);
+  // TODO: verify old password, update hash, invalidate all sessions kecuali current
+  return { ok: false, error: 'NOT_IMPLEMENTED: gantiPassword_' };
+}
+
+function pengunduranDiri_(payload, sessionToken) {
+  const sess = requireRole_(sessionToken, ['anggota']);
+  // TODO: update status jadi KELUAR, log alasan, notif admin via wa.me link di response
+  return { ok: false, error: 'NOT_IMPLEMENTED: pengunduranDiri_' };
+}
+
+function getRiwayatBayar_(payload, sessionToken) {
+  const sess = requireRole_(sessionToken, ['anggota']);
+  // TODO: baca tab Bukti filter idAnggota, return sorted desc by tanggal
+  return { ok: false, error: 'NOT_IMPLEMENTED: getRiwayatBayar_' };
+}
+
+function getPeraturan_(payload, sessionToken) {
+  const sh = getSheet_('Peraturan');
+  const last = sh.getLastRow();
+  if (last < 2) return { ok: true, data: [] };
+  const rows = sh.getRange(2, 1, last - 1, 4).getValues();
+  const data = rows.map(r => ({ no: r[0], judul: r[1], isi: r[2], updatedAt: r[3] }));
+  return { ok: true, data };
+}
+
+function getAcaraAktif_() {
+  const sh = getSheet_('Acara');
+  const last = sh.getLastRow();
+  if (last < 2) return { ok: true, data: null };
+  const rows = sh.getRange(2, 1, last - 1, 6).getValues();
+  const now = new Date();
+  for (const r of rows) {
+    const [judul, gambarUrl, tglMulai, tglSelesai, uploadedBy, aktif] = r;
+    if (!aktif) continue;
+    if (new Date(tglMulai) <= now && now <= new Date(tglSelesai)) {
+      return { ok: true, data: { judul, gambarUrl, tglMulai, tglSelesai, uploadedBy } };
+    }
+  }
+  return { ok: true, data: null };
+}

@@ -1,0 +1,16 @@
+7 IKON PWA DARI BANNER KOMANDO
+
+Setiap folder memuat PNG 192×192, 512×512, dan 512×512 maskable (ikon Android).
+R2 adalah ikon motor; R4 adalah ikon mobil. Ikon diadaptasi ulang dari gambar banner.
+
+Pilih satu logo untuk setiap aplikasi. Salin tiga PNG dari folder yang sesuai
+ke folder publik proyek. Sesuaikan jalur di manifest.webmanifest:
+
+"icons": [
+  {"src":"/icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+  {"src":"/icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+  {"src":"/icons/icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+]
+
+Ganti jalur /icons/ bila PWA dipasang di subdirektori. Gunakan ikon maskable
+untuk bentuk yang dipotong otomatis oleh perangkat.
