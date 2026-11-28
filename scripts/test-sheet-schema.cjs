@@ -54,6 +54,7 @@ const monthHeaders = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agt", "S
 const schemas = {
   Config: { headers: ["Key", "Value", "Keterangan"] },
   ConfigLegacy: { headers: ["Key", "Value", "Keterangan"] },
+  Pengurus: { headers: ["ID Anggota", "Jabatan"] },
   Peraturan: { headers: ["No", "Judul", "Isi", "UpdatedAt", "UpdatedBy"] },
   Bukti: { headers: ["Timestamp", "ID", "Nama", "Jenis", "Bulan", "Nominal", "Bukti_URL", "Status", "VerifiedBy", "VerifiedAt", "Catatan", "BuktiID"] },
   Iuran_Bike: { headers: ["ID", "Nama", ...monthHeaders, "TotalLunas"] },
@@ -64,6 +65,7 @@ const buktiRow = (no, id, jenis, bulan, buktiId) => [no, new Date("2026-11-01T00
 const sheets = new Map([
   ["Config", new MockSheet("Config", [["No", "Key", "Value", "Keterangan"], [1, "namaKomunitas", "KOMANDO", ""]])],
   ["ConfigLegacy", new MockSheet("ConfigLegacy", [["Key", "Value", "Keterangan"], ["namaKomunitas", "LEGACY", ""]])],
+  ["Pengurus", new MockSheet("Pengurus", [["No", "ID Anggota", "Jabatan"], [1, "K-PENGURUS", "Ketua Umum"]])],
   ["Peraturan", new MockSheet("Peraturan", [["No", "No", "Judul", "Isi", "UpdatedAt", "UpdatedBy"], [1, 42, "Judul", "Isi", "", ""]])],
   ["Bukti", new MockSheet("Bukti", [["No", ...schemas.Bukti.headers], buktiRow(1, "K-BIKE", "Bike", "November 2026", "B-1"), buktiRow(2, "K-CAR", "Car", new Date(2026, 10, 1), "B-2"), buktiRow(3, "MISSING", "Bike", "November 2026", "B-3")])],
   ["Iuran_Bike", new MockSheet("Iuran_Bike", [["No", ...schemas.Iuran_Bike.headers], mkIuran("K-BIKE")])],
@@ -102,6 +104,7 @@ config.appendRow(["barisBaru", "nilai", ""]);
 assert.equal(sheets.get("Config").value(3, 1), 2, "append adds serial No once");
 assert.equal(sheets.get("Config").value(3, 2), "barisBaru", "append shifts fields once");
 assert.equal(context.getSheet_("ConfigLegacy").getRange(2, 1).getValue(), "namaKomunitas", "legacy tab without No stays compatible");
+assert.equal(context.getJabatanPengurus_("K-PENGURUS"), "Ketua Umum", "Pengurus lookup skips serial No");
 assert.equal(context.getSheet_("Peraturan").getRange(2, 1).getValue(), 42, "business No remains visible after serial No");
 assert.deepEqual(JSON.parse(JSON.stringify(context.parseBulanBukti_("November 2026"))), { bulan: 10, tahun: 2026 });
 assert.deepEqual(JSON.parse(JSON.stringify(context.parseBulanBukti_(new Date(2026, 10, 1)))), { bulan: 10, tahun: 2026 });
@@ -123,4 +126,4 @@ context.verifySession_ = () => ({ idAnggota: "K-ANGGOTA", role: "anggota" });
 assert.throws(() => context.verifyBukti_({ buktiId: "B-3", action: "APPROVE" }, "member-session"), /FORBIDDEN/);
 assert.equal(sheets.get("Bukti").value(4, 9), "PENDING", "server rejects member role without writing");
 
-console.log("PASS: No-column mapping, legacy mapping, Peraturan business No, text/Date period parsing, Bike/Car routing, missing-row fail-closed, duplicate verify.");
+console.log("PASS: No-column mapping, legacy mapping, Pengurus lookup, Peraturan business No, text/Date period parsing, Bike/Car routing, missing-row fail-closed, duplicate verify.");

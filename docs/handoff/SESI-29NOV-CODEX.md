@@ -19,9 +19,9 @@
 
 ## Bukti uji
 
-- `node scripts/test-sheet-schema.cjs`: PASS (kolom No, tab legacy, kolom nomor
-  bisnis Peraturan, periode teks/Date, routing Bike/Car, validasi fail-closed,
-  duplikasi, dan role anggota ditolak).
+- `node scripts/test-sheet-schema.cjs`: PASS (kolom No, tab legacy, lookup
+  Pengurus, kolom nomor bisnis Peraturan, periode teks/Date, routing Bike/Car,
+  validasi fail-closed, duplikasi, dan role anggota ditolak).
 - `npx tsc --noEmit`: PASS.
 - Production GAS push berisi 11 file `.gs` yang dilacak; file `.js` duplikat
   tidak ikut. Deployment ID yang sama diperbarui ke @27 dengan signature
@@ -33,6 +33,10 @@
 - Screenshot Ketua 1440 px dan 390 px: `ketua-desktop.png`, `ketua-mobile.png`.
 - Build Next.js terisolasi tidak selesai: Turbopack diam pada kompilasi lebih
   dari 90 detik, lalu dihentikan. Tidak ada lint script mandiri.
+- Vercel preview untuk head branch berstatus READY dan GitHub checks sukses,
+  tetapi `/api/gas` Preview gagal HTTP 500 karena `GAS_WEB_APP_URL` tidak
+  tersedia saat runtime. Handoff hanya mengizinkan pembacaan setelan Vercel;
+  perlu owner mengisi/memperbaiki env Preview agar alur preview bisa diuji.
 
 ## Temuan yang masih perlu tindak lanjut
 

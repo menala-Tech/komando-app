@@ -18,6 +18,11 @@
 - Production `/ketua` dan `/admin` lulus pemeriksaan baca; layar Ketua desktop
   dan mobile tersimpan pada `docs/handoff/ketua-desktop.png` dan
   `docs/handoff/ketua-mobile.png`. `/anggota/bayar` terbuka.
+- Vercel preview terbaru untuk commit branch `07000e2` berstatus READY dan
+  checks GitHub `Vercel` serta `Devin Review` sukses. Namun `/api/gas` pada
+  preview membalas HTTP 500 `GAS_WEB_APP_URL belum di-set di env`; nilainya
+  tidak dibaca atau diubah. Preview end-to-end tetap perlu env Preview yang
+  benar dari pemilik project.
 - Temuan live: riwayat menunjukkan bukti Oktober dan November berstatus
   DIVERIFIKASI, tetapi `cekStatusIuran` dan `getListBelumBayar` masih menganggap
   November belum lunas untuk sesi yang diuji. Data tidak diubah; baris bukti
