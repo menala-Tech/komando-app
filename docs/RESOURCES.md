@@ -28,14 +28,19 @@
 - [x] `/api/gas` proxy Next → GAS
 - [x] `seedTestAnggota()` jalan → K-2611-0001 akun test siap
 - [x] **Login E2E verified** → browser → proxy → GAS → spreadsheet → session → redirect `/admin` ✓
-- [ ] **TODO owner:** isi placeholder Config (noAdminUtama, noRekening, waGrupBikeInvite, waGrupCarInvite)
-- [ ] **TODO owner:** trash accidental `15FYK...` + `1H8q...`
-- [ ] Phase berikutnya: Halaman /anggota (Kartu, Iuran, Bayar, Riwayat, Profil) — translate mockup
-- [ ] Phase berikutnya: Halaman /admin (Antrean, Verifikasi, Anggota, Dashboard, Riwayat)
-- [ ] Phase berikutnya: Halaman /ketua (Dashboard, Calon, Acara, Peraturan, Riwayat)
-- [ ] Phase berikutnya: Register flow (daftar via token) + upload bukti bayar
-- [ ] GitHub repo `menala-Tech/komando-app`
-- [ ] Vercel project `komando-app` di `rifim01-6153s-projects`
+- [x] Halaman `/anggota` (Kartu, Iuran, Bayar, Riwayat, Profil) terimplementasi — lihat handoff CLAUDE.md §6
+- [x] Halaman `/admin` + `/ketua` terimplementasi sebagai SPA tab tunggal (deviasi dari arsitektur nested-routes)
+- [x] Register flow `/daftar?token=…` + upload bukti bayar (`uploadBukti_` di `Actions_Anggota.gs:369`)
+- [x] 10 stub GAS terisi (commit `0983848`) — Backup_Purge 4 fungsi + Admin 3 + Anggota 2 + Ketua 1
+- [x] Icon PWA `/icon-192.png` + `/icon-512.png` ada (dibuat dari `assets/Logo-PWA-Komando/login-3d/komando-r2.png`)
+- [x] GitHub repo `menala-Tech/komando-app` (PR #1 open)
+- [x] Vercel project `komando-app` di `rifim01-6153s-projects` — Production Domain: `komando-batam.vercel.app`
+- [x] GAS Web App deployed ulang @15 (28 Nov 2026) — URL tetap `AKfycbwehYdBY7i-…/exec`
+- [x] Smoke test backend baru live (login, getListBelumBayar, listAnggotaRajin, nonaktifkanAnggota, gantiPassword) — semua respons sesuai kontrak
+- [ ] **TODO owner:** isi placeholder Config via tab `Config` spreadsheet KOMANDO_MASTER (noAdminUtama, noRekening, waGrupBikeInvite, waGrupCarInvite)
+- [ ] **TODO owner:** trash accidental GAS standalone `1H8qTh8MZnjl4Fdj8VFML7YUuixBHzu6wnzWLhQDSi_fRV0aGt4vGFWJa` + file `15FYK…` (Drive menolak via connector, harus manual lewat drive.google.com)
+- [ ] Trigger `rebuildDashboardCache` perlu dijalankan sekali manual di editor GAS supaya tab Dashboard_Cache terisi (atau tunggu trigger otomatis per jam)
+- [ ] Trigger `backupAndPurgeBulanan` belum diuji end-to-end — baru jalan otomatis 1 Desember 02:00 WIB
 
 ---
 
