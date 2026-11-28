@@ -25,8 +25,6 @@ function DaftarInner() {
   const [alamat, setAlamat] = useState("");
   const [tglLahir, setTglLahir] = useState("");
   const [plat, setPlat] = useState("");
-  const [password, setPassword] = useState("");
-  const [password2, setPassword2] = useState("");
   const [fotoKtp, setFotoKtp] = useState<string | null>(null);
   const [fotoSelfie, setFotoSelfie] = useState<string | null>(null);
   const ktpRef = useRef<HTMLInputElement>(null);
@@ -74,14 +72,6 @@ function DaftarInner() {
     e.preventDefault();
     setErr(null);
     if (!info) return;
-    if (password !== password2) {
-      setErr("Konfirmasi password tidak cocok");
-      return;
-    }
-    if (password.length < 8) {
-      setErr("Password minimal 8 karakter");
-      return;
-    }
     if (!fotoKtp) {
       setErr("Foto KTP wajib diunggah");
       return;
@@ -97,7 +87,6 @@ function DaftarInner() {
       alamat: alamat.trim(),
       tglLahir: tglLahir.trim(),
       plat: plat.trim().toUpperCase(),
-      password,
       fotoKtpDataUrl: fotoKtp,
       fotoSelfieDataUrl: fotoSelfie,
     });
@@ -214,30 +203,16 @@ function DaftarInner() {
                 placeholder="BP 1234 XY"
               />
             </label>
-            <label>
-              <span>Password baru (min 8 karakter)</span>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                minLength={8}
-                maxLength={64}
-                required
-                autoComplete="new-password"
-              />
-            </label>
-            <label>
-              <span>Konfirmasi password</span>
-              <input
-                type="password"
-                value={password2}
-                onChange={(e) => setPassword2(e.target.value)}
-                minLength={8}
-                maxLength={64}
-                required
-                autoComplete="new-password"
-              />
-            </label>
+          </div>
+
+          <div
+            role="note"
+            className="kc-alert"
+            data-tone="info"
+            style={{ marginTop: 12 }}
+          >
+            Password awal Anda: <strong>K12345</strong>. Ganti lewat menu Profil
+            segera setelah login pertama.
           </div>
 
           <div className="kc-foto-pair">

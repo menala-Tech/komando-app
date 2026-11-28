@@ -129,7 +129,6 @@ export type DaftarPayload = {
   alamat: string;
   tglLahir: string;
   plat: string;
-  password: string;
   fotoKtpDataUrl: string;
   fotoSelfieDataUrl: string;
 };

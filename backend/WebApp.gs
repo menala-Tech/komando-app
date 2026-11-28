@@ -48,7 +48,9 @@ const ACTION_ROUTES = {
   'updatePeraturan': updatePeraturan_,
 
   // Maintenance (admin/ketua trigger manual)
-  'triggerRebuildDashboardCache': triggerRebuildDashboardCache_
+  'triggerRebuildDashboardCache': triggerRebuildDashboardCache_,
+  'migrasiPasswordKePlaintext': migrasiPasswordKePlaintextAction_,
+  'kunciSpreadsheet': kunciSpreadsheetAction_
 };
 
 function triggerRebuildDashboardCache_(payload, sessionToken) {
@@ -57,6 +59,20 @@ function triggerRebuildDashboardCache_(payload, sessionToken) {
   rebuildDashboardCache();
   logAudit_(sess.idAnggota, 'REBUILD_DASHBOARD_CACHE', 'manual', { ms: Date.now() - start });
   return { ok: true, data: { message: 'Dashboard cache rebuilt', ms: Date.now() - start } };
+}
+
+function migrasiPasswordKePlaintextAction_(payload, sessionToken) {
+  const sess = requireRole_(sessionToken, ['admin', 'ketua']);
+  const out = migrasiPasswordKePlaintext_();
+  logAudit_(sess.idAnggota, 'MIGRASI_PASSWORD_PLAINTEXT', 'manual', out);
+  return { ok: true, data: out };
+}
+
+function kunciSpreadsheetAction_(payload, sessionToken) {
+  const sess = requireRole_(sessionToken, ['admin', 'ketua']);
+  const out = kunciSpreadsheet_();
+  logAudit_(sess.idAnggota, 'KUNCI_SPREADSHEET', out.id, out);
+  return { ok: true, data: out };
 }
 
 function doPost(e) {

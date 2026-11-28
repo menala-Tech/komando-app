@@ -30,8 +30,8 @@
 |---|---|---|
 | 1 | `Config` | Key-value settings (nominal iuran, no WA, template, dll) — editable live |
 | 2 | `Antrean` | Calon anggota menunggu review admin/ketua |
-| 3 | `Anggota_Bike` | Driver R2 aktif |
-| 4 | `Anggota_Car` | Driver R4 aktif |
+| 3 | `Anggota_Bike` | Driver R2 aktif. Kolom J = `Password` plaintext tersinkron PWA↔Sheet (sejak 28 Nov 2026) — sheet **wajib Restricted** |
+| 4 | `Anggota_Car` | Driver R4 aktif. Skema sama dengan Bike |
 | 5 | `Iuran_Bike` | Grid 12 bulan × anggota R2 (checkbox lunas) |
 | 6 | `Iuran_Car` | Grid 12 bulan × anggota R4 |
 | 7 | `Bukti` | Log upload bukti (60 hari aktif, lebih tua → Bukti_Archive) |

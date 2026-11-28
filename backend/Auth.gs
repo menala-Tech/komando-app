@@ -84,18 +84,18 @@ function login_(payload) {
 
   if (!found) return { ok: false, error: 'ID anggota tidak ditemukan' };
 
-  // Cek status (kolom tertentu; disesuaikan saat implementasi penuh)
-  // Asumsi: PasswordHash di kolom J (index 9), Status di kolom K (index 10)
-  const passwordHashCol = 9;
+  // Kolom J (index 9) = Password plaintext (tersinkron PWA<->Sheet).
+  // Kolom K (index 10) = Status.
+  const passwordCol = 9;
   const statusCol = 10;
-  const storedHash = found.data[passwordHashCol];
+  const storedPw = String(found.data[passwordCol] || '');
   const status = found.data[statusCol];
 
   if (status && String(status).toUpperCase() !== 'AKTIF') {
     return { ok: false, error: 'Akun ' + status + '. Hubungi admin.' };
   }
 
-  if (hashPassword_(password) !== storedHash) {
+  if (password !== storedPw) {
     logAudit_(idAnggota, 'LOGIN_FAILED', 'wrong_password', null);
     return { ok: false, error: 'Password salah' };
   }

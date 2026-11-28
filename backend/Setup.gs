@@ -24,12 +24,12 @@ const SHEET_SCHEMAS = {
     widths: [160, 240]
   },
   'Anggota_Bike': {
-    headers: ['ID', 'Nama', 'NIK', 'WA', 'Alamat', 'TglLahir', 'PlatMotor', 'FotoKTP_URL', 'FotoSelfie_URL', 'PasswordHash', 'Status', 'TglGabung', 'FotoProfil_URL'],
-    widths: [110, 180, 160, 130, 220, 100, 100, 220, 220, 250, 90, 100, 220]
+    headers: ['ID', 'Nama', 'NIK', 'WA', 'Alamat', 'TglLahir', 'PlatMotor', 'FotoKTP_URL', 'FotoSelfie_URL', 'Password', 'Status', 'TglGabung', 'FotoProfil_URL'],
+    widths: [110, 180, 160, 130, 220, 100, 100, 220, 220, 120, 90, 100, 220]
   },
   'Anggota_Car': {
-    headers: ['ID', 'Nama', 'NIK', 'WA', 'Alamat', 'TglLahir', 'PlatMobil', 'FotoKTP_URL', 'FotoSelfie_URL', 'PasswordHash', 'Status', 'TglGabung', 'FotoProfil_URL'],
-    widths: [110, 180, 160, 130, 220, 100, 100, 220, 220, 250, 90, 100, 220]
+    headers: ['ID', 'Nama', 'NIK', 'WA', 'Alamat', 'TglLahir', 'PlatMobil', 'FotoKTP_URL', 'FotoSelfie_URL', 'Password', 'Status', 'TglGabung', 'FotoProfil_URL'],
+    widths: [110, 180, 160, 130, 220, 100, 100, 220, 220, 120, 90, 100, 220]
   },
   'Iuran_Bike': {
     headers: ['ID', 'Nama', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des', 'TotalLunas'],
@@ -261,18 +261,64 @@ function insertTestRow_(sh, idTest, nama, passTest) {
   sh.appendRow([
     idTest,                          // ID (A)
     nama,                            // Nama (B)
-    'TEST-NIK-0001',              // NIK (C) — test data
+    'TEST-NIK-0001',                 // NIK (C) — test data
     'TEST-WA-0001',                  // WA (D) — placeholder
     'Batam Centre (TEST)',           // Alamat (E)
     '1990-01-01',                    // TglLahir (F)
     'BP 1234 XY',                    // PlatMotor (G)
     '',                              // FotoKTP_URL (H)
     '',                              // FotoSelfie_URL (I)
-    hashPassword_(passTest),         // PasswordHash (J)
+    passTest,                        // Password plaintext (J)
     'AKTIF',                         // Status (K)
     new Date(),                      // TglGabung (L)
     ''                               // FotoProfil_URL (M)
   ]);
+}
+
+/**
+ * Maintenance: migrasi tab Anggota_Bike/Car dari skema PasswordHash (hash) ke
+ * Password (plaintext default K12345). Idempoten — kalau header sudah "Password"
+ * dan isi tidak terlihat seperti hash base64 48-char, skip reset.
+ * Dipanggil sekali oleh admin via action migrasiPasswordKePlaintext.
+ */
+function migrasiPasswordKePlaintext_() {
+  const DEFAULT_PW = 'K12345';
+  const result = { changed: 0, skipped: 0, renamed: 0 };
+  ['Anggota_Bike', 'Anggota_Car'].forEach(function (name) {
+    const sh = getSheet_(name);
+    const header = sh.getRange(1, 10).getValue();
+    if (header === 'PasswordHash') {
+      sh.getRange(1, 10).setValue('Password');
+      result.renamed++;
+    }
+    const last = sh.getLastRow();
+    if (last < 2) return;
+    const rng = sh.getRange(2, 10, last - 1, 1);
+    const cur = rng.getValues();
+    const next = cur.map(function (r) {
+      const v = String(r[0] || '');
+      // Hash base64 HMAC-SHA256 panjang 44 (28 bytes base64). Ganti ke default.
+      if (!v || (v.length >= 40 && /^[A-Za-z0-9+/=]+$/.test(v))) {
+        result.changed++;
+        return [DEFAULT_PW];
+      }
+      result.skipped++;
+      return [v];
+    });
+    rng.setValues(next);
+  });
+  return result;
+}
+
+/**
+ * Maintenance: hapus permission anyoneWithLink dari spreadsheet KOMANDO_MASTER
+ * supaya sheet jadi Restricted (hanya owner + writers eksplisit).
+ * GAS Web App tetap bisa baca karena jalan sebagai owner.
+ */
+function kunciSpreadsheet_() {
+  const file = DriveApp.getFileById(SPREADSHEET_ID);
+  file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
+  return { ok: true, id: SPREADSHEET_ID, access: 'PRIVATE' };
 }
 
 /**

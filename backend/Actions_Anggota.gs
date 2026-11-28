@@ -93,13 +93,13 @@ function daftar_(payload) {
   const alamat = String(payload.alamat || '').trim();
   const tglLahir = String(payload.tglLahir || '').trim();
   const plat = String(payload.plat || '').trim();
-  const password = String(payload.password || '');
+  // Password awal selalu "K12345" — anggota ganti sendiri via Profil setelah login.
+  const INITIAL_PASSWORD = 'K12345';
 
   if (!/^\d{16}$/.test(nik)) return { ok: false, error: 'NIK harus tepat 16 digit angka' };
   if (!alamat) return { ok: false, error: 'Alamat wajib diisi' };
   if (!tglLahir) return { ok: false, error: 'Tanggal lahir wajib diisi' };
   if (!plat) return { ok: false, error: 'Plat kendaraan wajib diisi' };
-  if (password.length < 8) return { ok: false, error: 'Password minimal 8 karakter' };
 
   // Upload foto KTP + Selfie (wajib, pakai validasi magic byte yang sama)
   function uploadFotoAnggota_(dataUrl, subfolder, baseName) {
@@ -132,16 +132,15 @@ function daftar_(payload) {
 
   const result = withLock_(function () {
     const idAnggota = nextIdAnggota_();
-    const pwHash = hashPassword_(password);
     const now = new Date();
 
     // Schema Anggota: ID, Nama, NIK, WA, Alamat, TglLahir, Plat, FotoKTP_URL,
-    //                 FotoSelfie_URL, PasswordHash, Status, TglGabung, FotoProfil_URL
+    //                 FotoSelfie_URL, Password, Status, TglGabung, FotoProfil_URL
     const anggotaSh = getSheet_(tabName);
     const newRow = anggotaSh.getLastRow() + 1;
     anggotaSh.appendRow([
       idAnggota, nama, nik, wa, alamat, tglLahir, plat,
-      ktpUp.id, selfieUp.id, pwHash, 'AKTIF', now, ''
+      ktpUp.id, selfieUp.id, INITIAL_PASSWORD, 'AKTIF', now, ''
     ]);
     // Kolom C (NIK) dan D (WA) adalah string digit panjang; Sheet default-nya
     // auto-detect angka → bisa jadi 3.17e+15. Paksa text supaya utuh.
@@ -493,9 +492,9 @@ function gantiPassword_(payload, sessionToken) {
     const found = findAnggota_(sess.idAnggota);
     if (!found) return { ok: false, error: 'Anggota tidak ditemukan' };
     const sh = getSheet_(found.tabName);
-    const storedHash = found.data[9]; // kolom J = PasswordHash
-    if (hashPassword_(oldPw) !== storedHash) return { ok: false, error: 'Password lama salah' };
-    sh.getRange(found.row, 10).setValue(hashPassword_(newPw));
+    const storedPw = String(found.data[9] || ''); // kolom J = Password plaintext
+    if (oldPw !== storedPw) return { ok: false, error: 'Password lama salah' };
+    sh.getRange(found.row, 10).setValue(newPw);
     return { ok: true };
   });
   if (!result.ok) return result;
