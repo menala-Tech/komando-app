@@ -47,8 +47,9 @@
 - Fitur personal dengan PIN pada URL tidak dibuat: PIN di URL dapat bocor lewat
   riwayat browser/log/referrer dan bertentangan dengan otorisasi sesi server.
   Perlu keputusan desain aman dari pemilik.
-- PR #1 tetap menunggu review/merge. Build perlu dijalankan ulang pada mesin
-  yang tidak menggantung. Jangan merge ke `main` tanpa persetujuan pemilik.
+- PR #1 sudah digabung sebelum sesi ini; perubahan terbaru berada di PR #2
+  sebagai draft untuk direview. Build perlu dijalankan ulang pada mesin yang
+  tidak menggantung. Jangan merge ke `main` tanpa persetujuan pemilik.
 
 ## File utama yang berubah
 
