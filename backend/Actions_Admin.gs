@@ -191,7 +191,7 @@ function nonaktifkanAnggota_(payload, sessionToken) {
     const found = findAnggota_(id);
     if (!found) return { ok: false, error: 'Anggota tidak ditemukan' };
     const sh = getSheet_(found.tabName);
-    sh.getRange(found.row, 11).setValue(statusBaru); // kolom K = Status
+    sh.getRange(found.row, 12).setValue(statusBaru); // kolom L = Status (shift +1 krn col A "No")
     return { ok: true, tabName: found.tabName, nama: found.data[1] };
   });
   if (!result.ok) return result;

@@ -134,23 +134,27 @@ function daftar_(payload) {
     const idAnggota = nextIdAnggota_();
     const now = new Date();
 
-    // Schema Anggota: ID, Nama, NIK, WA, Alamat, TglLahir, Plat, FotoKTP_URL,
-    //                 FotoSelfie_URL, Password, Status, TglGabung, FotoProfil_URL
+    // Schema Anggota (sejak 28 Nov owner tambah col "No"):
+    // A=No, B=ID, C=Nama, D=NIK, E=WA, F=Alamat, G=TglLahir, H=PlatMotor,
+    // I=FotoKTP_URL, J=FotoSelfie_URL, K=Password, L=Status, M=TglGabung,
+    // N=FotoProfil_URL (14 kolom total).
     const anggotaSh = getSheet_(tabName);
     const newRow = anggotaSh.getLastRow() + 1;
+    const nextNo = newRow - 1; // header row dikurangi
     anggotaSh.appendRow([
-      idAnggota, nama, nik, wa, alamat, tglLahir, plat,
+      nextNo, idAnggota, nama, nik, wa, alamat, tglLahir, plat,
       ktpUp.id, selfieUp.id, INITIAL_PASSWORD, 'AKTIF', now, ''
     ]);
-    // Kolom C (NIK) dan D (WA) adalah string digit panjang; Sheet default-nya
+    // Kolom D (NIK) dan E (WA) adalah string digit panjang; Sheet default-nya
     // auto-detect angka → bisa jadi 3.17e+15. Paksa text supaya utuh.
-    anggotaSh.getRange(newRow, 3).setNumberFormat('@').setValue(nik);
-    anggotaSh.getRange(newRow, 4).setNumberFormat('@').setValue(wa);
+    anggotaSh.getRange(newRow, 4).setNumberFormat('@').setValue(nik);
+    anggotaSh.getRange(newRow, 5).setNumberFormat('@').setValue(wa);
 
-    // Baris kosong di tab Iuran (Jan..Des checkbox false, total 0)
+    // Baris kosong di tab Iuran (No, ID, Nama, Jan..Des checkbox false, TotalLunas 0)
     try {
       const iuranSh = getSheet_(iuranTab);
-      const row = [idAnggota, nama];
+      const nextNoIuran = iuranSh.getLastRow(); // header row = 1
+      const row = [nextNoIuran, idAnggota, nama];
       for (var m = 0; m < 12; m++) row.push(false);
       row.push(0);
       iuranSh.appendRow(row);
@@ -282,14 +286,14 @@ function uploadFotoProfil_(payload, sessionToken) {
     const folder = getOrCreateKomandoSubfolder_('Foto_Profil');
     // Trash file lama kalau ada (jangan biarkan orphan di Drive).
     const sh = getSheet_(found.tabName);
-    const oldId = String(sh.getRange(found.row, 13).getValue() || '').trim();
+    const oldId = String(sh.getRange(found.row, 14).getValue() || '').trim();
     if (oldId) {
       try { DriveApp.getFileById(oldId).setTrashed(true); } catch (err) { /* sudah hilang */ }
     }
     const file = folder.createFile(blob).setName(filename);
     // Pastikan file TIDAK dipublikasikan (default: private, tapi explicit).
     try { file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE); } catch (err) { /* ignore */ }
-    sh.getRange(found.row, 13).setValue(file.getId());
+    sh.getRange(found.row, 14).setValue(file.getId());
     return { id: file.getId(), mime: mime, bytes: bytes.length };
   });
 
@@ -349,11 +353,11 @@ function hapusFotoProfil_(payload, sessionToken) {
   if (!found) return { ok: false, error: 'Anggota tidak ditemukan' };
   withLock_(function () {
     const sh = getSheet_(found.tabName);
-    const oldId = String(sh.getRange(found.row, 13).getValue() || '').trim();
+    const oldId = String(sh.getRange(found.row, 14).getValue() || '').trim();
     if (oldId) {
       try { DriveApp.getFileById(oldId).setTrashed(true); } catch (err) { /* ignore */ }
     }
-    sh.getRange(found.row, 13).setValue('');
+    sh.getRange(found.row, 14).setValue('');
   });
   logAudit_(idAnggota, 'HAPUS_FOTO_PROFIL', '', null);
   return { ok: true, data: { hasFotoProfil: false } };
@@ -494,7 +498,8 @@ function gantiPassword_(payload, sessionToken) {
     const sh = getSheet_(found.tabName);
     const storedPw = String(found.data[9] || ''); // kolom J = Password plaintext
     if (oldPw !== storedPw) return { ok: false, error: 'Password lama salah' };
-    sh.getRange(found.row, 10).setValue(newPw);
+    // Col K (11) = Password plaintext (shifted +1 karena col A "No" owner).
+    sh.getRange(found.row, 11).setValue(newPw);
     return { ok: true };
   });
   if (!result.ok) return result;
@@ -527,7 +532,8 @@ function pengunduranDiri_(payload, sessionToken) {
     const found = findAnggota_(sess.idAnggota);
     if (!found) return { ok: false, error: 'Anggota tidak ditemukan' };
     const sh = getSheet_(found.tabName);
-    sh.getRange(found.row, 11).setValue('KELUAR');
+    // Col L (12) = Status (shifted +1).
+    sh.getRange(found.row, 12).setValue('KELUAR');
     return { ok: true, nama: found.data[1], wa: found.data[3] };
   });
   if (!result.ok) return result;

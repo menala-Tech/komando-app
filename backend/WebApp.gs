@@ -75,6 +75,8 @@ function kunciSpreadsheetAction_(payload, sessionToken) {
   return { ok: true, data: out };
 }
 
+const _BUILD_SIG = 'MYBUILD-28NOV-V4-COLB';
+
 function doPost(e) {
   try {
     const body = JSON.parse(e.postData.contents);
@@ -114,6 +116,7 @@ function health_() {
     data: {
       service: 'KOMANDO_GAS_BACKEND',
       version: '1.0.0',
+      build: _BUILD_SIG,
       timestamp: new Date().toISOString()
     }
   };

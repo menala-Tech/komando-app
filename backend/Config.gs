@@ -16,7 +16,11 @@ function getConfigAll_() {
   if (cached) return JSON.parse(cached);
 
   const sh = getSheet_('Config');
-  const values = sh.getRange(2, 1, Math.max(1, sh.getLastRow() - 1), 2).getValues();
+  // Auto-detect skema: sheet asli (Key, Value) start col 1; sheet dengan "No"
+  // prefix owner start col 2.
+  const headerA = String(sh.getRange(1, 1).getValue() || '').trim().toLowerCase();
+  const keyCol = (headerA === 'no' || headerA === 'nomor') ? 2 : 1;
+  const values = sh.getRange(2, keyCol, Math.max(1, sh.getLastRow() - 1), 2).getValues();
   const config = {};
   for (const row of values) {
     const key = String(row[0] || '').trim();

@@ -131,7 +131,8 @@ function nextIdAnggota_() {
       const sh = getSheet_(tab);
       const last = sh.getLastRow();
       if (last < 2) return;
-      const ids = sh.getRange(2, 1, last - 1, 1).getValues();
+      // Kolom B = ID (col A = No serial tambahan owner).
+      const ids = sh.getRange(2, 2, last - 1, 1).getValues();
       for (var i = 0; i < ids.length; i++) {
         const v = String(ids[i][0] || '');
         if (v.indexOf(prefix) === 0) {
@@ -187,6 +188,17 @@ function formatRupiah_(angka) {
 /**
  * Cari anggota berdasarkan ID di tab Anggota_Bike dulu, lalu Anggota_Car.
  * Return { tabName, row, data } atau null.
+ *
+ * Catatan skema (sejak 28 Nov 2026 owner menambahkan kolom "No" di col A):
+ * - Col A = No (serial display, diabaikan backend)
+ * - Col B = ID (yang dicocokkan dengan sessionToken)
+ * - Col C.. = Nama, NIK, WA, Alamat, TglLahir, Plat, FotoKTP_URL,
+ *             FotoSelfie_URL, Password, Status, TglGabung, FotoProfil_URL
+ * Fungsi ini MEMBACA data mulai col B sehingga indeks `data` tetap:
+ * d[0]=ID, d[1]=Nama, ..., d[9]=Password, d[10]=Status, d[11]=TglGabung,
+ * d[12]=FotoProfil_URL. Semua pemanggil setValue yang targetkan kolom
+ * aktual perlu ingat offset +1 (Password = col 11, Status = col 12,
+ * FotoProfil = col 14).
  */
 function findAnggota_(idAnggota) {
   const id = String(idAnggota || '').toUpperCase();
@@ -195,10 +207,16 @@ function findAnggota_(idAnggota) {
     const sh = getSheet_(tabName);
     const last = sh.getLastRow();
     if (last < 2) continue;
-    const ids = sh.getRange(2, 1, last - 1, 1).getValues().flat();
+    // Auto-detect skema: kalau header col A = "No"/"Nomor", data mulai col B;
+    // kalau header col A = "ID", data mulai col A.
+    const headerA = String(sh.getRange(1, 1).getValue() || '').trim().toLowerCase();
+    const idCol = (headerA === 'no' || headerA === 'nomor') ? 2 : 1;
+    const ids = sh.getRange(2, idCol, last - 1, 1).getValues().flat();
     const idx = ids.findIndex((x) => String(x).toUpperCase() === id);
     if (idx >= 0) {
-      const data = sh.getRange(idx + 2, 1, 1, sh.getLastColumn()).getValues()[0];
+      const lastCol = sh.getLastColumn();
+      const numCols = lastCol - idCol + 1;
+      const data = sh.getRange(idx + 2, idCol, 1, numCols).getValues()[0];
       return { tabName, row: idx + 2, data };
     }
   }
@@ -321,7 +339,8 @@ function getJabatanPengurus_(idAnggota) {
   let tab;
   try { tab = getSheet_('Pengurus'); } catch (_) { return ''; }
   if (tab.getLastRow() < 2) return "";
-  const rows = tab.getRange(2, 1, tab.getLastRow() - 1, 2).getDisplayValues();
+  // Skema Pengurus: A=No, B=ID Anggota, C=Jabatan, D=Password (owner tambah).
+  const rows = tab.getRange(2, 2, tab.getLastRow() - 1, 2).getDisplayValues();
   const match = rows.filter(function (r) { return String(r[0]).trim().toUpperCase() === id; });
   return match.length === 1 ? String(match[0][1]).trim() : "";
 }

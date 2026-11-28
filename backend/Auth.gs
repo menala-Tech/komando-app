@@ -62,34 +62,15 @@ function login_(payload) {
   const password = String(payload.password || '');
   if (!idAnggota || !password) return { ok: false, error: 'ID atau password kosong' };
 
-  // Cari di Anggota_Bike dulu, lalu Anggota_Car
-  const tabs = ['Anggota_Bike', 'Anggota_Car'];
-  let found = null;
-  let role = null;
-
-  for (const tabName of tabs) {
-    const sh = getSheet_(tabName);
-    const last = sh.getLastRow();
-    if (last < 2) continue;
-    const idCol = 1; // kolom A = ID
-    const ids = sh.getRange(2, idCol, last - 1, 1).getValues().flat();
-    const rowIdx = ids.findIndex(x => String(x).toUpperCase() === idAnggota);
-    if (rowIdx >= 0) {
-      const rowData = sh.getRange(rowIdx + 2, 1, 1, sh.getLastColumn()).getValues()[0];
-      found = { tabName, row: rowIdx + 2, data: rowData };
-      role = 'anggota';
-      break;
-    }
-  }
-
+  // Pakai findAnggota_ supaya skema "No" col A yang ditambah owner tetap aman.
+  const found = findAnggota_(idAnggota);
   if (!found) return { ok: false, error: 'ID anggota tidak ditemukan' };
+  let role = 'anggota';
 
-  // Kolom J (index 9) = Password plaintext (tersinkron PWA<->Sheet).
-  // Kolom K (index 10) = Status.
-  const passwordCol = 9;
-  const statusCol = 10;
-  const storedPw = String(found.data[passwordCol] || '');
-  const status = found.data[statusCol];
+  // data array sudah skip col A (No), jadi indeks: 0=ID, 1=Nama, ...,
+  // 8=FotoSelfie_URL, 9=Password, 10=Status, 11=TglGabung, 12=FotoProfil_URL.
+  const storedPw = String(found.data[9] || '');
+  const status = found.data[10];
 
   if (status && String(status).toUpperCase() !== 'AKTIF') {
     return { ok: false, error: 'Akun ' + status + '. Hubungi admin.' };
