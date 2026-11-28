@@ -1,5 +1,21 @@
 # Arsitektur KOMANDO App
 
+## Catatan skema aktif — 29 Nov 2026
+
+Kolom tampilan `No` di kolom A bersifat nomor baris, bukan bagian dari data
+bisnis. `backend/Helpers.gs::getSheetView_()` mendeteksi header `No` atau
+`Nomor` dan memberi action GAS tampilan kolom logis yang melewati kolom itu.
+Tab lama tanpa kolom nomor tetap didukung. Penambahan baris otomatis memberi
+nomor tampilan dan operasi pemadatan yang disentuh mengurutkan ulang nomor.
+Tab `Peraturan` memiliki kolom `No` tampilan dan kolom nomor peraturan sendiri;
+keduanya tidak boleh tertukar.
+
+Tab iuran dicocokkan dengan nama bulan pada header (singkatan atau nama penuh),
+sehingga perubahan posisi kolom tidak mengalihkan checkbox Bike/Car. Parser
+bukti menerima periode berupa teks seperti “November 2026” maupun sel tanggal
+lama bertipe Date. Deployment GAS yang diuji setelah perubahan ini adalah
+deployment Web App yang sama pada versi @27 (`MYBUILD-29NOV-V5-NO-COLS`).
+
 ## Overview
 
 **1 PWA Next.js (3 role) + 1 GAS Web App + 1 Spreadsheet + Drive folders.**

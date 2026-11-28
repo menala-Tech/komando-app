@@ -1,0 +1,59 @@
+# Handoff Codex — 29 Nov 2026
+
+## Hasil yang diterapkan
+
+- Backend menambahkan lapisan pembacaan kolom yang mengenali `No`/`Nomor` di
+  kolom A sambil mempertahankan pemetaan lama; kolom bulan iuran ditentukan dari
+  header. Config, antrean, anggota, token, bukti, arsip, cache dashboard,
+  peraturan, dan log mengikuti skema ini.
+- Periode bukti tetap menerima teks seperti “November 2026” dan nilai Date.
+  Persetujuan bukti memvalidasi anggota dan bulan iuran lebih dulu; bila target
+  tidak ada, bukti tidak berubah status. Bike dan Car ditulis ke tabnya sendiri.
+- Penyimpanan URL Drive memakai URL file lengkap. Pencarian subfolder hanya
+  memakai folder yang sudah ada. Tidak ada perubahan izin Drive atau trash.
+- Config URL empat aset dan GAS diperbarui di key yang diizinkan handoff.
+  Aset ditempatkan di folder `Komando/Aset` yang sudah ada. Placeholder kontak,
+  rekening, WhatsApp, dan whitelist tidak disentuh.
+- Admin menampilkan tautan bukti dan draf WhatsApp inline; tidak ada pesan WA
+  yang dikirim otomatis.
+
+## Bukti uji
+
+- `node scripts/test-sheet-schema.cjs`: PASS (kolom No, tab legacy, kolom nomor
+  bisnis Peraturan, periode teks/Date, routing Bike/Car, validasi fail-closed,
+  duplikasi, dan role anggota ditolak).
+- `npx tsc --noEmit`: PASS.
+- Production GAS push berisi 11 file `.gs` yang dilacak; file `.js` duplikat
+  tidak ikut. Deployment ID yang sama diperbarui ke @27 dengan signature
+  `MYBUILD-29NOV-V5-NO-COLS`; `clasp deployments` mengonfirmasi @27 dan endpoint
+  health setelah deploy memberi HTTP 200 dengan signature itu.
+- Smoke baca Production: `/ketua`, `/admin`, `/anggota/bayar`, `/anggota/riwayat`;
+  endpoint `getPeraturan`, `getAcaraAktif`, `getRiwayatKetua`, `getRiwayatBayar`,
+  `getListBelumBayar`, dan `cekStatusIuran` merespons. Tidak ada aksi tulis.
+- Screenshot Ketua 1440 px dan 390 px: `ketua-desktop.png`, `ketua-mobile.png`.
+- Build Next.js terisolasi tidak selesai: Turbopack diam pada kompilasi lebih
+  dari 90 detik, lalu dihentikan. Tidak ada lint script mandiri.
+
+## Temuan yang masih perlu tindak lanjut
+
+- Pada akun sesi uji, riwayat menampilkan bukti Oktober dan November sebagai
+  DIVERIFIKASI, tetapi November masih dianggap belum lunas oleh `cekStatusIuran`
+  dan `getListBelumBayar`. Kedua bukti dipertahankan. Jangan centang, menghapus,
+  atau mengubah baris produksi sebelum pemilik memastikan rekonsiliasinya.
+- E2E tulis daftar anggota, upload foto/bukti, verifikasi baru, nonaktifkan,
+  upload acara, edit peraturan, dan rebuild cache belum dilakukan karena target
+  merupakan data produksi dan tidak tersedia staging/cleanup aman. Smoke test
+  hanya baca.
+- Fitur personal dengan PIN pada URL tidak dibuat: PIN di URL dapat bocor lewat
+  riwayat browser/log/referrer dan bertentangan dengan otorisasi sesi server.
+  Perlu keputusan desain aman dari pemilik.
+- PR #1 tetap menunggu review/merge. Build perlu dijalankan ulang pada mesin
+  yang tidak menggantung. Jangan merge ke `main` tanpa persetujuan pemilik.
+
+## File utama yang berubah
+
+`backend/Helpers.gs`, `Config.gs`, `Actions_Anggota.gs`, `Actions_Admin.gs`,
+`Actions_Ketua.gs`, `Auth.gs`, `Backup_Purge.gs`; `frontend/app/admin/page.tsx`,
+`frontend/lib/gas.ts`, `frontend/next.config.ts`; `scripts/test-sheet-schema.cjs`,
+`scripts/build-icons.js`; `docs/RESOURCES.md`, `docs/ARSITEKTUR.md`, dan dua
+Screenshot Ketua.

@@ -99,6 +99,7 @@ function listBuktiPending_(payload, sessionToken) {
         bulan: period ? period.bulan : -1,
         tahun: period ? period.tahun : 0,
         nominal: Number(r[5] || 0),
+        buktiUrl: String(r[6] || ''),
         catatan: String(r[10] || ''),
         status: 'PENDING'
       };
@@ -140,29 +141,28 @@ function verifyBukti_(payload, sessionToken) {
         const bIdx = period ? period.bulan : -1;
 
         const newStatus = action === 'APPROVE' ? 'DIVERIFIKASI' : 'DITOLAK';
+        // Pastikan target iuran ada sebelum bukti berubah status. Jangan
+        // mengonfirmasi pembayaran bila centang Bike/Car tidak bisa ditulis.
+        if (action === 'APPROVE') {
+          const iuranTab = jenis === 'Car' ? 'Iuran_Car' : 'Iuran_Bike';
+          const iuranSh = getSheet_(iuranTab);
+          const ilast = iuranSh.getLastRow();
+          if (ilast < 2) return { ok: false, error: 'Tab iuran belum memiliki anggota; bukti tetap PENDING' };
+          const ids = iuranSh.getRange(2, 1, ilast - 1, 1).getValues().flat();
+          const idx = ids.findIndex(function (x) {
+            return String(x).toUpperCase() === idAnggota.toUpperCase();
+          });
+          if (idx < 0) return { ok: false, error: 'ID tidak ditemukan di ' + iuranTab + '; bukti tetap PENDING' };
+          let bulanCol;
+          try { bulanCol = getBulanCol_(iuranSh, bIdx); }
+          catch (err) { return { ok: false, error: 'Kolom iuran tidak siap; bukti tetap PENDING' }; }
+          iuranSh.getRange(idx + 2, bulanCol).setValue(true);
+        }
+
         sh.getRange(row, 8).setValue(newStatus);
         sh.getRange(row, 9).setValue(sess.idAnggota);
         sh.getRange(row, 10).setValue(new Date());
         if (alasan) sh.getRange(row, 11).setValue(alasan);
-
-        // Centang kolom bulan di tab Iuran_Bike/Car saat APPROVE
-        if (action === 'APPROVE' && bIdx >= 0) {
-          const iuranTab = jenis === 'Car' ? 'Iuran_Car' : 'Iuran_Bike';
-          try {
-            const iuranSh = getSheet_(iuranTab);
-            const ilast = iuranSh.getLastRow();
-            if (ilast >= 2) {
-              const ids = iuranSh.getRange(2, 1, ilast - 1, 1).getValues().flat();
-              const idx = ids.findIndex(function (x) {
-                return String(x).toUpperCase() === idAnggota.toUpperCase();
-              });
-              if (idx >= 0) {
-                // Kolom C..N = Jan..Des (bIdx + 3)
-                iuranSh.getRange(idx + 2, bIdx + 3).setValue(true);
-              }
-            }
-          } catch (err) { /* iuran tab mungkin belum ada */ }
-        }
 
         return { ok: true, status: newStatus, idAnggota: idAnggota, bulanIdx: bIdx };
       }
@@ -191,7 +191,7 @@ function nonaktifkanAnggota_(payload, sessionToken) {
     const found = findAnggota_(id);
     if (!found) return { ok: false, error: 'Anggota tidak ditemukan' };
     const sh = getSheet_(found.tabName);
-    sh.getRange(found.row, 12).setValue(statusBaru); // kolom L = Status (shift +1 krn col A "No")
+    sh.getRange(found.row, 11).setValue(statusBaru); // kolom logis 11 = Status
     return { ok: true, tabName: found.tabName, nama: found.data[1] };
   });
   if (!result.ok) return result;
@@ -218,12 +218,12 @@ function getListBelumBayar_(payload, sessionToken) {
     const lastA = shA.getLastRow();
     if (lastA < 2) return;
 
-    // Build map id→lunas (bool) dari Iuran tab (kolom bulan = bIdx + 3)
+    // Build map ID→lunas dari posisi bulan yang dibaca melalui header.
     const lunasMap = {};
     const lastI = shI.getLastRow();
     if (lastI >= 2) {
       const ids = shI.getRange(2, 1, lastI - 1, 1).getValues().flat();
-      const col = shI.getRange(2, bulan + 3, lastI - 1, 1).getValues().flat();
+      const col = shI.getRange(2, getBulanCol_(shI, bulan), lastI - 1, 1).getValues().flat();
       for (var i = 0; i < ids.length; i++) {
         lunasMap[String(ids[i]).toUpperCase()] = col[i] === true;
       }

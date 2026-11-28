@@ -55,7 +55,10 @@ function snapshotIuranBulanLalu_(yymm) {
     if (!src) return;
     const snapName = 'Backup_Iuran_' + stamp + '_' + (name === 'Iuran_Bike' ? 'Bike' : 'Car');
     const existing = ss.getSheetByName(snapName);
-    if (existing) ss.deleteSheet(existing);
+    if (existing) {
+      console.log('Snapshot sudah ada, dipertahankan: ' + snapName);
+      return;
+    }
     const copy = src.copyTo(ss).setName(snapName);
     const lastRow = copy.getLastRow();
     const lastCol = copy.getLastColumn();
@@ -85,9 +88,14 @@ function archiveBuktiBulanLalu_(yymm) {
     else keep.push(r);
   });
   if (toArchive.length === 0) return;
-  archive.getRange(archive.getLastRow() + 1, 1, toArchive.length, 12).setValues(toArchive);
+  // Bukti_Archive memang tidak memiliki kolom BuktiID; simpan 11 field yang
+  // tercantum pada header supaya tidak menulis data tanpa judul di kolom M.
+  archive.getRange(archive.getLastRow() + 1, 1, toArchive.length, 11)
+    .setValues(toArchive.map(function (row) { return row.slice(0, 11); }));
+  renumberDisplayNo_('Bukti_Archive');
   sh.getRange(2, 1, last - 1, 12).clearContent();
   if (keep.length > 0) sh.getRange(2, 1, keep.length, 12).setValues(keep);
+  renumberDisplayNo_('Bukti');
   console.log('archiveBuktiBulanLalu_: ' + toArchive.length + ' baris dipindah ke Bukti_Archive');
 }
 
@@ -106,8 +114,10 @@ function archiveLogLama_() {
   }
   if (toArchive.length > 0) {
     archive.getRange(archive.getLastRow() + 1, 1, toArchive.length, 5).setValues(toArchive);
+    renumberDisplayNo_('Log_Archive');
     sh.getRange(2, 1, last - 1, 5).clearContent();
     if (keep.length > 0) sh.getRange(2, 1, keep.length, 5).setValues(keep);
+    renumberDisplayNo_('Log');
     console.log('Log archived: ' + toArchive.length + ' rows');
   }
 }
@@ -141,14 +151,17 @@ function archiveAnggotaKeluar_() {
     });
     if (toArchive.length === 0) return;
     archive.getRange(archive.getLastRow() + 1, 1, toArchive.length, 7).setValues(toArchive);
+    renumberDisplayNo_('Arsip_Anggota');
     sh.getRange(2, 1, last - 1, lastCol).clearContent();
     if (keep.length > 0) sh.getRange(2, 1, keep.length, lastCol).setValues(keep);
+    renumberDisplayNo_(tabName);
     console.log('archiveAnggotaKeluar_ ' + tabName + ': ' + toArchive.length + ' baris dipindah');
   });
 }
 
 function rebuildDashboardCache() {
-  const cache = getSheet_('Dashboard_Cache');
+  const cacheView = getSheetView_('Dashboard_Cache');
+  const cache = cacheView.sh;
   const now = new Date();
   const bulanIni = now.getMonth();
   const tahunIni = now.getFullYear();
@@ -171,7 +184,7 @@ function rebuildDashboardCache() {
   function lunasBulan(tabName, bulanIdx) {
     const sh = getSheet_(tabName);
     if (sh.getLastRow() < 2) return 0;
-    const col = sh.getRange(2, bulanIdx + 3, sh.getLastRow() - 1, 1).getValues().flat();
+    const col = sh.getRange(2, getBulanCol_(sh, bulanIdx), sh.getLastRow() - 1, 1).getValues().flat();
     return col.filter(function (v) { return v === true; }).length;
   }
 
@@ -218,5 +231,6 @@ function rebuildDashboardCache() {
   }
   cache.getRange(1, 1, 1, 2).setValues([['Key', 'Value']]).setFontWeight('bold');
   cache.getRange(2, 1, entries.length, 2).setValues(entries);
+  renumberDisplayNo_('Dashboard_Cache');
   console.log('rebuildDashboardCache: ' + entries.length + ' entri dibuat');
 }

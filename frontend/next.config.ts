@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Memisahkan artefak uji dari .next yang mungkin sedang dipakai preview lokal.
+  distDir: process.env.CODEX_NEXT_DIST_DIR || ".next",
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

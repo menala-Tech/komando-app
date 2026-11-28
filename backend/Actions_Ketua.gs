@@ -41,7 +41,8 @@ function listAnggotaRajin_(payload, sessionToken) {
 
     const anggotaRows = shA.getRange(2, 1, lastA - 1, 13).getValues();
     const iuranIds = shI.getRange(2, 1, lastI - 1, 1).getValues().flat();
-    const grid = shI.getRange(2, 3, lastI - 1, 12).getValues();
+    const monthCols = Array.from({ length: 12 }, function (_, i) { return getBulanCol_(shI, i); });
+    const grid = shI.getRange(2, 1, lastI - 1, shI.getLastColumn()).getValues();
 
     anggotaRows.forEach(function (r) {
       if (String(r[10] || '').toUpperCase() !== 'AKTIF') return;
@@ -52,7 +53,7 @@ function listAnggotaRajin_(payload, sessionToken) {
       bulanRange.forEach(function (b) {
         // Grid hanya memuat status tahun berjalan; bulan di tahun lalu tidak dihitung.
         if (b.tahun !== tahunIni) return;
-        if (grid[idxI][b.bulan] === true) lunas++;
+        if (grid[idxI][monthCols[b.bulan] - 1] === true) lunas++;
       });
       out.push({
         idAnggota: id,

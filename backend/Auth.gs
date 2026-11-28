@@ -49,6 +49,7 @@ function revokeSession_(sessionToken) {
   for (let i = 0; i < data.length; i++) {
     if (data[i][0] === sessionToken) {
       sh.deleteRow(i + 2);
+      renumberDisplayNo_('Token');
       return;
     }
   }

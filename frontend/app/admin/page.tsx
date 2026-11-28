@@ -24,7 +24,7 @@ export default function AdminPage() {
   const [buktiErr, setBuktiErr] = useState<string | null>(null);
 
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string; link?: string; wa?: string } | null>(null);
 
   useEffect(() => {
     try {
@@ -71,18 +71,25 @@ export default function AdminPage() {
     if (!session) return;
     setBusyId(reqId);
     setNotice(null);
-    const r = await konfirmasiAntrean(session.token, reqId);
-    setBusyId(null);
-    if (!r.ok || !r.data) {
-      setNotice(`❌ ${r.error || "Gagal konfirmasi"}`);
-      return;
-    }
     try {
-      await navigator.clipboard.writeText(r.data.linkDaftar);
-    } catch {}
-    setNotice(`✅ Terkonfirmasi untuk ${r.data.nama}. Link daftar tersalin ke clipboard.`);
-    window.open(r.data.waUrl, "_blank", "noreferrer");
-    refresh(session.token);
+      const r = await konfirmasiAntrean(session.token, reqId);
+      if (!r.ok || !r.data) {
+        setNotice({ kind: "error", text: r.error || "Gagal konfirmasi" });
+        return;
+      }
+      try { await navigator.clipboard.writeText(r.data.linkDaftar); } catch {}
+      setNotice({
+        kind: "ok",
+        text: `Terkonfirmasi untuk ${r.data.nama}. Tautan daftar tersalin jika clipboard tersedia. Draf WA siap dibuka.`,
+        link: r.data.linkDaftar,
+        wa: r.data.waUrl,
+      });
+      await refresh(session.token);
+    } catch (error) {
+      setNotice({ kind: "error", text: error instanceof Error ? error.message : "Gagal konfirmasi" });
+    } finally {
+      setBusyId(null);
+    }
   }
 
   async function handleVerify(buktiId: string, action: "APPROVE" | "REJECT") {
@@ -94,14 +101,19 @@ export default function AdminPage() {
     }
     setBusyId(buktiId);
     setNotice(null);
-    const r = await verifyBukti(session.token, buktiId, action, alasan);
-    setBusyId(null);
-    if (!r.ok) {
-      setNotice(`❌ ${r.error || "Gagal verifikasi"}`);
-      return;
+    try {
+      const r = await verifyBukti(session.token, buktiId, action, alasan);
+      if (!r.ok) {
+        setNotice({ kind: "error", text: r.error || "Gagal verifikasi" });
+        return;
+      }
+      setNotice({ kind: "ok", text: `Bukti ${action === "APPROVE" ? "disetujui" : "ditolak"}.` });
+      await refresh(session.token);
+    } catch (error) {
+      setNotice({ kind: "error", text: error instanceof Error ? error.message : "Gagal verifikasi" });
+    } finally {
+      setBusyId(null);
     }
-    setNotice(`✅ Bukti ${action === "APPROVE" ? "disetujui" : "ditolak"}.`);
-    refresh(session.token);
   }
 
   if (!session) return null;
@@ -144,8 +156,10 @@ export default function AdminPage() {
         </div>
 
         {notice && (
-          <div className="kc-notice" role="status" aria-live="polite" style={{ marginTop: 16 }}>
-            {notice}
+          <div className={`kc-notice ${notice.kind}`} role={notice.kind === "error" ? "alert" : "status"} aria-live="polite" style={{ marginTop: 16 }}>
+            <span>{notice.text}</span>
+            {notice.link && <a href={notice.link} target="_blank" rel="noreferrer">Buka tautan pendaftaran</a>}
+            {notice.wa && <a href={notice.wa} target="_blank" rel="noreferrer">Lihat draf WA</a>}
           </div>
         )}
 
@@ -188,7 +202,7 @@ export default function AdminPage() {
                     disabled={busyId === a.requestId}
                     onClick={() => handleKonfirmasi(a.requestId)}
                   >
-                    {busyId === a.requestId ? "…" : "Konfirmasi + kirim WA"}
+                    {busyId === a.requestId ? "…" : "Konfirmasi + draf WA"}
                   </button>
                 </li>
               ))}
@@ -226,6 +240,11 @@ export default function AdminPage() {
                       {b.nominal.toLocaleString("id-ID")}
                       {b.catatan ? ` · "${b.catatan}"` : ""}
                     </small>
+                    {b.buktiUrl && (
+                      <a href={b.buktiUrl} target="_blank" rel="noreferrer" style={{ color: "var(--navy)", textDecoration: "underline", fontSize: 12 }}>
+                        Buka bukti di Drive
+                      </a>
+                    )}
                   </div>
                   <div style={{ display: "flex", gap: 6 }}>
                     <button

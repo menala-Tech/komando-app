@@ -12,16 +12,49 @@ function getSS_() {
 }
 
 function getSheet_(name) {
-  const ss = getSS_();
-  const sh = ss.getSheetByName(name);
-  if (!sh) throw new Error('Tab tidak ditemukan: ' + name);
-  return logicalSheet_(sh);
+  return getSheetView_(name).sh;
+}
+
+/**
+ * Tampilan kolom data yang tetap kompatibel dengan urutan lama GAS.
+ * `sh` memakai indeks logis (tanpa kolom No); kolom fisik No dideteksi
+ * otomatis agar caller tidak menambahkan offset atau No untuk kedua kalinya.
+ */
+function getSheetView_(name) {
+  const physical = getSS_().getSheetByName(name);
+  if (!physical) throw new Error('Tab tidak ditemukan: ' + name);
+  const skipCol = hasNumberColumn_(physical) ? 1 : 0;
+  const view = {
+    physical: physical,
+    skipCol: skipCol,
+    dataStartCol: 1 + skipCol,
+    appendNo: skipCol === 1,
+    nextNoForAppend: function () { return Math.max(1, physical.getLastRow()); }
+  };
+  view.sh = logicalSheet_(physical, view);
+  return view;
+}
+
+/** Cari posisi bulan pada tab iuran berdasar header, bukan asumsi nomor kolom. */
+function getBulanCol_(sheet, bulanIdx) {
+  if (!Number.isInteger(bulanIdx) || bulanIdx < 0 || bulanIdx > 11) {
+    throw new Error('Indeks bulan harus 0..11');
+  }
+  const lastCol = sheet.getLastColumn();
+  if (lastCol < 1) throw new Error('Header tab iuran kosong');
+  const headers = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0]
+    .map(function (value) { return String(value || '').trim().toLocaleLowerCase('id-ID'); });
+  const aliases = [BULAN_ID_SHORT[bulanIdx], BULAN_ID[bulanIdx]].map(function (value) {
+    return value.toLocaleLowerCase('id-ID');
+  });
+  const index = headers.findIndex(function (value) { return aliases.indexOf(value) >= 0; });
+  if (index < 0) throw new Error('Kolom bulan tidak ditemukan: ' + BULAN_ID[bulanIdx]);
+  return index + 1;
 }
 
 function hasNumberColumn_(sheet) {
   const first = String(sheet.getRange(1, 1).getDisplayValue() || '').trim().toLowerCase();
-  if (first === 'nomor') return true;
-  if (first !== 'no') return false;
+  if (first !== 'nomor' && first !== 'no') return false;
   const schema = typeof SHEET_SCHEMAS !== 'undefined' && SHEET_SCHEMAS[sheet.getName()];
   if (!schema || !schema.headers.length) return false;
   const second = String(sheet.getRange(1, 2).getDisplayValue() || '').trim().toLowerCase();
@@ -33,8 +66,8 @@ function hasNumberColumn_(sheet) {
  * stored at physical column A. This keeps the backend compatible during and
  * after the spreadsheet migration.
  */
-function logicalSheet_(sheet) {
-  const offset = hasNumberColumn_(sheet) ? 1 : 0;
+function logicalSheet_(sheet, view) {
+  const offset = view ? view.skipCol : (hasNumberColumn_(sheet) ? 1 : 0);
   return new Proxy(sheet, {
     get: function (target, property) {
       if (property === 'getRange') {
@@ -47,7 +80,8 @@ function logicalSheet_(sheet) {
       }
       if (property === 'appendRow') {
         return function (row) {
-          return target.appendRow.apply(target, offset ? [ [Math.max(1, target.getLastRow())].concat(row) ] : [row]);
+          const nextNo = view ? view.nextNoForAppend() : Math.max(1, target.getLastRow());
+          return target.appendRow.apply(target, offset ? [ [nextNo].concat(row) ] : [row]);
         };
       }
       if (property === 'getLastColumn') {
@@ -63,6 +97,16 @@ function logicalSheet_(sheet) {
       return typeof value === 'function' ? value.bind(target) : value;
     }
   });
+}
+
+/** Sinkronkan nomor tampilan setelah operasi yang memindahkan baris sekaligus. */
+function renumberDisplayNo_(name) {
+  const view = getSheetView_(name);
+  if (!view.appendNo) return;
+  const last = view.physical.getLastRow();
+  if (last < 2) return;
+  const values = Array.from({ length: last - 1 }, function (_, i) { return [i + 1]; });
+  view.physical.getRange(2, 1, values.length, 1).setValues(values);
 }
 
 function shiftA1Columns_(range, offset) {
@@ -131,8 +175,7 @@ function nextIdAnggota_() {
       const sh = getSheet_(tab);
       const last = sh.getLastRow();
       if (last < 2) return;
-      // Kolom B = ID (col A = No serial tambahan owner).
-      const ids = sh.getRange(2, 2, last - 1, 1).getValues();
+      const ids = sh.getRange(2, 1, last - 1, 1).getValues();
       for (var i = 0; i < ids.length; i++) {
         const v = String(ids[i][0] || '');
         if (v.indexOf(prefix) === 0) {
@@ -189,16 +232,11 @@ function formatRupiah_(angka) {
  * Cari anggota berdasarkan ID di tab Anggota_Bike dulu, lalu Anggota_Car.
  * Return { tabName, row, data } atau null.
  *
- * Catatan skema (sejak 28 Nov 2026 owner menambahkan kolom "No" di col A):
- * - Col A = No (serial display, diabaikan backend)
- * - Col B = ID (yang dicocokkan dengan sessionToken)
- * - Col C.. = Nama, NIK, WA, Alamat, TglLahir, Plat, FotoKTP_URL,
- *             FotoSelfie_URL, Password, Status, TglGabung, FotoProfil_URL
- * Fungsi ini MEMBACA data mulai col B sehingga indeks `data` tetap:
+ * Tampilan logis getSheet_ otomatis melewati kolom No bila ada. Fungsi ini
+ * membaca data mulai kolom ID sehingga indeks `data` tetap:
  * d[0]=ID, d[1]=Nama, ..., d[9]=Password, d[10]=Status, d[11]=TglGabung,
  * d[12]=FotoProfil_URL. Semua pemanggil setValue yang targetkan kolom
- * aktual perlu ingat offset +1 (Password = col 11, Status = col 12,
- * FotoProfil = col 14).
+ * historis (Password = col 10, Status = col 11, FotoProfil = col 13).
  */
 function findAnggota_(idAnggota) {
   const id = String(idAnggota || '').toUpperCase();
@@ -207,16 +245,10 @@ function findAnggota_(idAnggota) {
     const sh = getSheet_(tabName);
     const last = sh.getLastRow();
     if (last < 2) continue;
-    // Auto-detect skema: kalau header col A = "No"/"Nomor", data mulai col B;
-    // kalau header col A = "ID", data mulai col A.
-    const headerA = String(sh.getRange(1, 1).getValue() || '').trim().toLowerCase();
-    const idCol = (headerA === 'no' || headerA === 'nomor') ? 2 : 1;
-    const ids = sh.getRange(2, idCol, last - 1, 1).getValues().flat();
+    const ids = sh.getRange(2, 1, last - 1, 1).getValues().flat();
     const idx = ids.findIndex((x) => String(x).toUpperCase() === id);
     if (idx >= 0) {
-      const lastCol = sh.getLastColumn();
-      const numCols = lastCol - idCol + 1;
-      const data = sh.getRange(idx + 2, idCol, 1, numCols).getValues()[0];
+      const data = sh.getRange(idx + 2, 1, 1, sh.getLastColumn()).getValues()[0];
       return { tabName, row: idx + 2, data };
     }
   }
@@ -291,21 +323,20 @@ function uploadToKomando_(relativePath, filename, blob) {
   };
 }
 
+/** Ambil ID dari ID mentah lama atau URL Drive penuh yang baru disimpan. */
+function driveFileId_(value) {
+  const text = String(value || '').trim();
+  if (!text) return '';
+  const match = text.match(/\/d\/([A-Za-z0-9_-]{10,})/) || text.match(/[?&]id=([A-Za-z0-9_-]{10,})/);
+  return match ? match[1] : text;
+}
+
 /**
- * Resolve subfolder Drive Komando/ by name, create kalau belum ada.
- * Dipakai untuk Foto_Profil/ yang mungkin belum dibuat manual.
- * Subfolder diwarisi permission dari root — tidak dipublikasikan.
+ * Alias kompatibilitas lama; hanya resolve folder yang sudah ada.
+ * Fungsi ini tidak membuat folder dan tidak mengubah permission.
  */
 function getOrCreateKomandoSubfolder_(relativePath) {
-  const rootId = getConfigValue_('driveKomandoFolderId');
-  if (!rootId) throw new Error('driveKomandoFolderId belum di-set di Config');
-  const parts = relativePath.split('/').filter(Boolean);
-  let current = DriveApp.getFolderById(rootId);
-  for (const name of parts) {
-    const iter = current.getFoldersByName(name);
-    current = iter.hasNext() ? iter.next() : current.createFolder(name);
-  }
-  return current;
+  return getKomandoSubfolder_(relativePath);
 }
 
 /**
@@ -339,8 +370,8 @@ function getJabatanPengurus_(idAnggota) {
   let tab;
   try { tab = getSheet_('Pengurus'); } catch (_) { return ''; }
   if (tab.getLastRow() < 2) return "";
-  // Skema Pengurus: A=No, B=ID Anggota, C=Jabatan, D=Password (owner tambah).
-  const rows = tab.getRange(2, 2, tab.getLastRow() - 1, 2).getDisplayValues();
+  // Skema logis: ID Anggota, Jabatan; No fisik dilewati oleh getSheet_.
+  const rows = tab.getRange(2, 1, tab.getLastRow() - 1, 2).getDisplayValues();
   const match = rows.filter(function (r) { return String(r[0]).trim().toUpperCase() === id; });
   return match.length === 1 ? String(match[0][1]).trim() : "";
 }

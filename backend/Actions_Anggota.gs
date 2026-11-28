@@ -118,55 +118,69 @@ function daftar_(payload) {
     const folder = getOrCreateKomandoSubfolder_(subfolder);
     const blob = Utilities.newBlob(bytes, mime, baseName + '.' + ext);
     const file = folder.createFile(blob);
-    try { file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE); } catch (e) {}
-    return { ok: true, id: file.getId() };
+    return { ok: true, id: file.getId(), url: file.getUrl() };
   }
 
   const ktpUp = uploadFotoAnggota_(payload.fotoKtpDataUrl, 'Foto_KTP', 'ktp_' + nama.replace(/\s+/g,'_'));
   if (!ktpUp.ok) return { ok: false, error: ktpUp.error };
   const selfieUp = uploadFotoAnggota_(payload.fotoSelfieDataUrl, 'Foto_Selfie', 'selfie_' + nama.replace(/\s+/g,'_'));
   if (!selfieUp.ok) {
-    try { DriveApp.getFileById(ktpUp.id).setTrashed(true); } catch (e) {}
     return { ok: false, error: selfieUp.error };
   }
 
   const result = withLock_(function () {
+    const antSh = getSheet_('Antrean');
+    const antLast = antSh.getLastRow();
+    const antRows = antLast >= 2 ? antSh.getRange(2, 1, antLast - 1, 8).getValues() : [];
+    const matching = [];
+    antRows.forEach(function (row, i) {
+      if (String(row[1] || '').trim() === String(r[1] || '').trim()) {
+        matching.push({ row: i + 2, values: row });
+      }
+    });
+    if (matching.length !== 1) return { ok: false, error: 'Permintaan pendaftaran tidak unik atau sudah berubah' };
+    const current = matching[0];
+    const currentExpiry = current.values[6] instanceof Date ? current.values[6] : new Date(current.values[6]);
+    if (String(current.values[5] || '') !== String(payload.token || '') ||
+        String(current.values[7] || '').toUpperCase() !== 'DIKONFIRMASI' ||
+        isNaN(currentExpiry.getTime()) || currentExpiry < new Date()) {
+      return { ok: false, error: 'Token sudah dipakai, berubah, atau kadaluarsa' };
+    }
+
     const idAnggota = nextIdAnggota_();
     const now = new Date();
 
-    // Schema Anggota (sejak 28 Nov owner tambah col "No"):
-    // A=No, B=ID, C=Nama, D=NIK, E=WA, F=Alamat, G=TglLahir, H=PlatMotor,
-    // I=FotoKTP_URL, J=FotoSelfie_URL, K=Password, L=Status, M=TglGabung,
-    // N=FotoProfil_URL (14 kolom total).
+    // getSheet_ menggunakan kolom logis dan menambahkan No fisik saat append.
     const anggotaSh = getSheet_(tabName);
     const newRow = anggotaSh.getLastRow() + 1;
-    const nextNo = newRow - 1; // header row dikurangi
     anggotaSh.appendRow([
-      nextNo, idAnggota, nama, nik, wa, alamat, tglLahir, plat,
-      ktpUp.id, selfieUp.id, INITIAL_PASSWORD, 'AKTIF', now, ''
+      idAnggota, nama, nik, wa, alamat, tglLahir, plat,
+      ktpUp.url, selfieUp.url, INITIAL_PASSWORD, 'AKTIF', now, ''
     ]);
-    // Kolom D (NIK) dan E (WA) adalah string digit panjang; Sheet default-nya
+    // Kolom NIK dan WA adalah string digit panjang; Sheet default-nya
     // auto-detect angka → bisa jadi 3.17e+15. Paksa text supaya utuh.
-    anggotaSh.getRange(newRow, 4).setNumberFormat('@').setValue(nik);
-    anggotaSh.getRange(newRow, 5).setNumberFormat('@').setValue(wa);
+    anggotaSh.getRange(newRow, 3).setNumberFormat('@').setValue(nik);
+    anggotaSh.getRange(newRow, 4).setNumberFormat('@').setValue(wa);
 
-    // Baris kosong di tab Iuran (No, ID, Nama, Jan..Des checkbox false, TotalLunas 0)
+    // Baris kosong di tab Iuran; No fisik ditambahkan oleh helper sheet.
     try {
       const iuranSh = getSheet_(iuranTab);
-      const nextNoIuran = iuranSh.getLastRow(); // header row = 1
-      const row = [nextNoIuran, idAnggota, nama];
+      const row = [idAnggota, nama];
       for (var m = 0; m < 12; m++) row.push(false);
       row.push(0);
       iuranSh.appendRow(row);
     } catch (e) { /* tab mungkin belum tersedia di env test */ }
 
     // Tandai Antrean selesai (status DAFTAR_SELESAI, hapus token supaya tidak bisa dipakai lagi)
-    const antSh = getSheet_('Antrean');
-    antSh.getRange(found.row, 6).setValue(''); // hapus token
-    antSh.getRange(found.row, 8).setValue('DAFTAR_SELESAI');
+    antSh.getRange(current.row, 6).setValue(''); // hapus token setelah dipakai
+    antSh.getRange(current.row, 8).setValue('DAFTAR_SELESAI');
 
-    return { idAnggota };
+    return { ok: true, idAnggota };
   });
+
+  if (!result.ok) {
+    return { ok: false, error: result.error };
+  }
 
   const session = createSession_(result.idAnggota, 'anggota');
   logAudit_(result.idAnggota, 'DAFTAR_OK', nama, { jenis: jenis });
@@ -284,16 +298,10 @@ function uploadFotoProfil_(payload, sessionToken) {
 
   const result = withLock_(function () {
     const folder = getOrCreateKomandoSubfolder_('Foto_Profil');
-    // Trash file lama kalau ada (jangan biarkan orphan di Drive).
+    // File lama dipertahankan di Drive; hanya tautan aktif yang diganti.
     const sh = getSheet_(found.tabName);
-    const oldId = String(sh.getRange(found.row, 14).getValue() || '').trim();
-    if (oldId) {
-      try { DriveApp.getFileById(oldId).setTrashed(true); } catch (err) { /* sudah hilang */ }
-    }
     const file = folder.createFile(blob).setName(filename);
-    // Pastikan file TIDAK dipublikasikan (default: private, tapi explicit).
-    try { file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE); } catch (err) { /* ignore */ }
-    sh.getRange(found.row, 14).setValue(file.getId());
+    sh.getRange(found.row, 13).setValue(file.getUrl());
     return { id: file.getId(), mime: mime, bytes: bytes.length };
   });
 
@@ -319,7 +327,7 @@ function getFotoProfil_(payload, sessionToken) {
   }
   const found = findAnggota_(targetId);
   if (!found) return { ok: false, error: 'Anggota tidak ditemukan' };
-  const fileId = String(found.data[12] || '').trim();
+  const fileId = driveFileId_(found.data[12]);
   if (!fileId) return { ok: true, data: { hasFotoProfil: false, dataUrl: null } };
   var file;
   try {
@@ -353,11 +361,8 @@ function hapusFotoProfil_(payload, sessionToken) {
   if (!found) return { ok: false, error: 'Anggota tidak ditemukan' };
   withLock_(function () {
     const sh = getSheet_(found.tabName);
-    const oldId = String(sh.getRange(found.row, 14).getValue() || '').trim();
-    if (oldId) {
-      try { DriveApp.getFileById(oldId).setTrashed(true); } catch (err) { /* ignore */ }
-    }
-    sh.getRange(found.row, 14).setValue('');
+    // Hanya hapus referensi; file Drive lama tetap dipertahankan.
+    sh.getRange(found.row, 13).setValue('');
   });
   logAudit_(idAnggota, 'HAPUS_FOTO_PROFIL', '', null);
   return { ok: true, data: { hasFotoProfil: false } };
@@ -366,8 +371,8 @@ function hapusFotoProfil_(payload, sessionToken) {
 /**
  * Upload bukti bayar iuran. Identitas dari sesi, bukan klien.
  * Payload: { bulan (0..11), tahun, nominal, catatan?, dataUrl }
- * File disimpan privat di Drive Komando/Bukti_Bayar/YYYY-MM/, hanya file ID
- * yang di-sheet. Status awal PENDING.
+ * File disimpan privat di Drive Komando/Bukti_Bayar/YYYY-MM/. URL viewer penuh
+ * dicatat untuk referensi; status awal PENDING.
  */
 function uploadBukti_(payload, sessionToken) {
   const sess = requireRole_(sessionToken, ['anggota', 'admin', 'ketua']);
@@ -402,7 +407,6 @@ function uploadBukti_(payload, sessionToken) {
   const result = withLock_(function () {
     const folder = getOrCreateKomandoSubfolder_('Bukti_Bayar/' + yymm);
     const file = folder.createFile(blob);
-    try { file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE); } catch (e) {}
 
     const buktiId = randomToken_(16);
     const jenis = found.tabName === 'Anggota_Bike' ? 'Bike' : 'Car';
@@ -411,7 +415,7 @@ function uploadBukti_(payload, sessionToken) {
     const bulanLabel = BULAN_ID[bulan] + ' ' + tahun;
     sh.appendRow([
       new Date(), sess.idAnggota, found.data[1], jenis,
-      bulanLabel, nominal, file.getId(), 'PENDING', '', '',
+      bulanLabel, nominal, file.getUrl(), 'PENDING', '', '',
       String(payload.catatan || ''), buktiId
     ]);
     // Kolom E (Bulan) perlu dipaksa teks: Sheet auto-convert "November 2026" → Date.
@@ -432,7 +436,7 @@ function cekStatusIuran_(payload, sessionToken) {
   const iuranTab = 'Iuran_' + jenis;
   const sh = getSheet_(iuranTab);
 
-  // Tab iuran schema: ID (A), Nama (B), Jan..Des (C..N), TotalLunas (O)
+  // Tab iuran dibaca melalui tampilan logis tanpa kolom No.
   const last = sh.getLastRow();
   let iuranRow = null;
   if (last >= 2) {
@@ -448,7 +452,8 @@ function cekStatusIuran_(payload, sessionToken) {
   const currentYear = now.getFullYear();
   const months = [];
   for (let i = 0; i < 12; i++) {
-    const val = iuranRow ? iuranRow[2 + i] : null;
+    const monthCol = getBulanCol_(sh, i);
+    const val = iuranRow ? iuranRow[monthCol - 1] : null;
     const paid = val === true || String(val).toUpperCase() === 'TRUE';
     months.push({
       bulan: BULAN_ID_SHORT[i],
@@ -498,8 +503,8 @@ function gantiPassword_(payload, sessionToken) {
     const sh = getSheet_(found.tabName);
     const storedPw = String(found.data[9] || ''); // kolom J = Password plaintext
     if (oldPw !== storedPw) return { ok: false, error: 'Password lama salah' };
-    // Col K (11) = Password plaintext (shifted +1 karena col A "No" owner).
-    sh.getRange(found.row, 11).setValue(newPw);
+    // Kolom logis 10 = Password; helper menyesuaikan No fisik.
+    sh.getRange(found.row, 10).setValue(newPw);
     return { ok: true };
   });
   if (!result.ok) return result;
@@ -514,6 +519,7 @@ function gantiPassword_(payload, sessionToken) {
         if (String(rows[i][1]).toUpperCase() === String(sess.idAnggota).toUpperCase()
             && rows[i][0] !== sessionToken) {
           shTok.deleteRow(i + 2);
+          renumberDisplayNo_('Token');
         }
       }
     }
@@ -532,8 +538,8 @@ function pengunduranDiri_(payload, sessionToken) {
     const found = findAnggota_(sess.idAnggota);
     if (!found) return { ok: false, error: 'Anggota tidak ditemukan' };
     const sh = getSheet_(found.tabName);
-    // Col L (12) = Status (shifted +1).
-    sh.getRange(found.row, 12).setValue('KELUAR');
+    // Kolom logis 11 = Status; helper menyesuaikan No fisik.
+    sh.getRange(found.row, 11).setValue('KELUAR');
     return { ok: true, nama: found.data[1], wa: found.data[3] };
   });
   if (!result.ok) return result;

@@ -3,7 +3,30 @@
 > Dokumen ini diisi SETELAH resource dibuat. Semua ID resmi dicatat di sini
 > supaya setiap agen AI / developer bisa reference dengan cepat.
 
-## Status: 🟢 BACKEND + FRONTEND LIVE (Login E2E tested · Deploy pending)
+## Status: 🟡 Backend @27 live; frontend domain live; regression has an open dues mismatch
+
+### Catatan verifikasi Codex — 29 Nov 2026
+
+- GAS source terbaru dipush ke project yang sama dan deployment lama diperbarui
+  pada ID yang sama ke **@27**. `clasp deployments` membuktikan deployment
+  aktif memakai deskripsi `MYBUILD-29NOV-V5-NO-COLS`; endpoint health harus
+  menunjukkan signature build tersebut.
+- Seluruh tab dideteksi melalui header `No`/`Nomor`; backend membaca kolom data
+  secara logis tanpa kolom nomor. Iuran membaca kolom bulan dari nama header.
+  Uji lokal skema, parser periode teks/Date, routing Bike/Car, fail-closed,
+  duplikasi verifikasi, dan penolakan role anggota lulus.
+- Production `/ketua` dan `/admin` lulus pemeriksaan baca; layar Ketua desktop
+  dan mobile tersimpan pada `docs/handoff/ketua-desktop.png` dan
+  `docs/handoff/ketua-mobile.png`. `/anggota/bayar` terbuka.
+- Temuan live: riwayat menunjukkan bukti Oktober dan November berstatus
+  DIVERIFIKASI, tetapi `cekStatusIuran` dan `getListBelumBayar` masih menganggap
+  November belum lunas untuk sesi yang diuji. Data tidak diubah; baris bukti
+  dipertahankan. Perlu rekonsiliasi oleh pemilik sebelum tindakan pada Sheet.
+- Build Next terisolasi macet pada “Creating an optimized production build”
+  tanpa keluaran selama lebih dari 90 detik dan dihentikan. `npx tsc --noEmit`
+  lulus; tidak ada script lint terpisah di `frontend/package.json`.
+- Tidak ada transaksi baru, upload, persetujuan, perubahan status anggota,
+  atau perubahan sharing Drive pada smoke test sesi ini.
 
 ### 🧪 Test Account (via `seedTestAnggota()`)
 - **ID:** `K-2611-0001`

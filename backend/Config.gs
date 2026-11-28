@@ -7,7 +7,7 @@
  * Baris 1 = header, data mulai baris 2.
  */
 
-const CONFIG_CACHE_KEY = 'komando_config_v1';
+const CONFIG_CACHE_KEY = 'komando_config_v2';
 const CONFIG_CACHE_TTL = 300; // 5 menit
 
 function getConfigAll_() {
@@ -16,11 +16,9 @@ function getConfigAll_() {
   if (cached) return JSON.parse(cached);
 
   const sh = getSheet_('Config');
-  // Auto-detect skema: sheet asli (Key, Value) start col 1; sheet dengan "No"
-  // prefix owner start col 2.
-  const headerA = String(sh.getRange(1, 1).getValue() || '').trim().toLowerCase();
-  const keyCol = (headerA === 'no' || headerA === 'nomor') ? 2 : 1;
-  const values = sh.getRange(2, keyCol, Math.max(1, sh.getLastRow() - 1), 2).getValues();
+  // `getSheet_` otomatis melewati kolom No bila ada; gunakan kolom logis Key=1,
+  // Value=2 agar tidak menggeser dua kali.
+  const values = sh.getRange(2, 1, Math.max(1, sh.getLastRow() - 1), 2).getValues();
   const config = {};
   for (const row of values) {
     const key = String(row[0] || '').trim();

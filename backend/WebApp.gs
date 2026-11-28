@@ -75,7 +75,7 @@ function kunciSpreadsheetAction_(payload, sessionToken) {
   return { ok: true, data: out };
 }
 
-const _BUILD_SIG = 'MYBUILD-28NOV-V4-COLB';
+const _BUILD_SIG = 'MYBUILD-29NOV-V5-NO-COLS';
 
 function doPost(e) {
   try {
