@@ -124,7 +124,7 @@ Harus return: `{"ok":true,"data":{"service":"KOMANDO_GAS_BACKEND",...}}`
 |---|---|
 | Project | `komando-app` |
 | Team | `rifim01-6153s-projects` |
-| Domain | `komando-app.vercel.app` _(belum)_ |
+| Domain | `komando-batam.vercel.app` _(alias aktif per 28 Nov 2026; `komando-app.vercel.app` dipakai akun lain di global namespace Vercel, tidak bisa direbut)_ |
 
 ---
 

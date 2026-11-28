@@ -96,7 +96,7 @@ function setupConfigDefaults() {
     ['tglReminder2', 15, 'Tanggal reminder ke-2'],
     ['tglReminder3', 25, 'Tanggal reminder ke-3'],
     ['gasWebAppUrl', '', 'URL Web App GAS (diisi setelah deploy)'],
-    ['frontendUrl', 'https://komando-app.vercel.app', 'URL PWA frontend'],
+    ['frontendUrl', 'https://komando-batam.vercel.app', 'URL PWA frontend'],
     ['driveKomandoFolderId', '1ork8m42BXRt_lthsf98ggb5bJfm6Go-B', 'Root folder Drive — semua subfolder resolve dari sini'],
     ['driveSpreadsheetFolderId', '1qoDVGyIYnfZjwQM5CgkUmNiPwROvd5WK', 'Folder Spreadsheet/'],
     ['driveFotoAnggotaFolderId', '19MJ3MDFxSnQmeWTrzCZaHxrGOQ7pbSRL', 'Folder Foto_Anggota/'],

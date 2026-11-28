@@ -49,7 +49,7 @@ komando-app/
 ### 2.4 Repo & Hosting
 - **GitHub:** `menala-Tech/komando-app` (private)
 - **Vercel:** project `komando-app` di tim `rifim01-6153s-projects`
-- **Domain:** `komando-app.vercel.app` (atau custom later)
+- **Domain:** `komando-batam.vercel.app` (alias Vercel; `komando-app.vercel.app` tidak tersedia di global namespace)
 
 ---
 
