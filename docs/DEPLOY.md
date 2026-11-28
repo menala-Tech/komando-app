@@ -127,7 +127,7 @@ vercel --prod
 
 ## Post-Deploy Checklist
 
-- [ ] `/` di komando-app.vercel.app → redirect ke `/login`
+- [ ] `/` di komando-batam.vercel.app → redirect ke `/login`
 - [ ] Login dengan ID+password berhasil (butuh seed anggota dulu via GAS)
 - [ ] Config tab bisa diedit, PWA pick up perubahan dalam 10 menit
 - [ ] Popup "belum bayar" muncul saat anggota belum lunas
