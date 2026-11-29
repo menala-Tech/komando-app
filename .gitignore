@@ -13,7 +13,15 @@ build/
 
 # scratch / preview
 *.tmp
+.tmp.*
+.tmp.driveupload/
 mockup/.cache/
+
+# export data lokal (PII — jangan masuk repo)
+*.csv
+*.xlsx
+*.xls
+*.zip
 
 # OS
 Thumbs.db

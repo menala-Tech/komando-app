@@ -48,14 +48,55 @@ function backupAndPurgeBulanan() {
 }
 
 function snapshotIuranBulanLalu_(yymm) {
-  // TODO Phase 4: copy sheet Iuran_Bike & Iuran_Car ke tab Backup_Iuran_YYMM
-  //              + export XLSX ke Drive folder Backup_Iuran/YYMM/
-  console.log('TODO snapshotIuranBulanLalu_', yymm);
+  const ss = getSS_();
+  const stamp = String(yymm).replace(/-/g, '');
+  ['Iuran_Bike', 'Iuran_Car'].forEach(function (name) {
+    const src = ss.getSheetByName(name);
+    if (!src) return;
+    const snapName = 'Backup_Iuran_' + stamp + '_' + (name === 'Iuran_Bike' ? 'Bike' : 'Car');
+    const existing = ss.getSheetByName(snapName);
+    if (existing) {
+      console.log('Snapshot sudah ada, dipertahankan: ' + snapName);
+      return;
+    }
+    const copy = src.copyTo(ss).setName(snapName);
+    const lastRow = copy.getLastRow();
+    const lastCol = copy.getLastColumn();
+    if (lastRow >= 1 && lastCol >= 1) {
+      copy.getRange(1, 1, lastRow, lastCol)
+        .copyTo(copy.getRange(1, 1, lastRow, lastCol), { contentsOnly: true });
+    }
+  });
+  console.log('snapshotIuranBulanLalu_ selesai untuk ' + yymm);
 }
 
 function archiveBuktiBulanLalu_(yymm) {
-  // TODO Phase 4
-  console.log('TODO archiveBuktiBulanLalu_', yymm);
+  const sh = getSheet_('Bukti');
+  const archive = getSheet_('Bukti_Archive');
+  const last = sh.getLastRow();
+  if (last < 2) return;
+  const parts = String(yymm).split('-');
+  if (parts.length < 2) return;
+  const targetTahun = Number(parts[0]);
+  const targetBulan = Number(parts[1]) - 1;
+  const rows = sh.getRange(2, 1, last - 1, 12).getValues();
+  const keep = [];
+  const toArchive = [];
+  rows.forEach(function (r) {
+    const period = parseBulanBukti_(r[4]);
+    if (period && period.tahun === targetTahun && period.bulan === targetBulan) toArchive.push(r);
+    else keep.push(r);
+  });
+  if (toArchive.length === 0) return;
+  // Bukti_Archive memang tidak memiliki kolom BuktiID; simpan 11 field yang
+  // tercantum pada header supaya tidak menulis data tanpa judul di kolom M.
+  archive.getRange(archive.getLastRow() + 1, 1, toArchive.length, 11)
+    .setValues(toArchive.map(function (row) { return row.slice(0, 11); }));
+  renumberDisplayNo_('Bukti_Archive');
+  sh.getRange(2, 1, last - 1, 12).clearContent();
+  if (keep.length > 0) sh.getRange(2, 1, keep.length, 12).setValues(keep);
+  renumberDisplayNo_('Bukti');
+  console.log('archiveBuktiBulanLalu_: ' + toArchive.length + ' baris dipindah ke Bukti_Archive');
 }
 
 function archiveLogLama_() {
@@ -73,18 +114,123 @@ function archiveLogLama_() {
   }
   if (toArchive.length > 0) {
     archive.getRange(archive.getLastRow() + 1, 1, toArchive.length, 5).setValues(toArchive);
+    renumberDisplayNo_('Log_Archive');
     sh.getRange(2, 1, last - 1, 5).clearContent();
     if (keep.length > 0) sh.getRange(2, 1, keep.length, 5).setValues(keep);
+    renumberDisplayNo_('Log');
     console.log('Log archived: ' + toArchive.length + ' rows');
   }
 }
 
 function archiveAnggotaKeluar_() {
-  // TODO Phase 4: pindah anggota status NONAKTIF/KELUAR >30 hari ke Arsip_Anggota
-  console.log('TODO archiveAnggotaKeluar_');
+  const cutoff = new Date(Date.now() - 30 * 24 * 3600 * 1000);
+  const archive = getSheet_('Arsip_Anggota');
+  ['Anggota_Bike', 'Anggota_Car'].forEach(function (tabName) {
+    const sh = getSheet_(tabName);
+    const last = sh.getLastRow();
+    if (last < 2) return;
+    const lastCol = sh.getLastColumn();
+    const rows = sh.getRange(2, 1, last - 1, lastCol).getValues();
+    const keep = [];
+    const toArchive = [];
+    const jenis = tabName === 'Anggota_Bike' ? 'Bike' : 'Car';
+    rows.forEach(function (r) {
+      const status = String(r[10] || '').toUpperCase();
+      const tglGabung = r[11];
+      const tglKeluar = r[13]; // kolom N opsional kalau skema di-extend; else ambil TglGabung sbg fallback
+      const refDate = tglKeluar instanceof Date ? tglKeluar : (tglGabung instanceof Date ? tglGabung : null);
+      const eligible = (status === 'NONAKTIF' || status === 'KELUAR') && refDate && refDate < cutoff;
+      if (eligible) {
+        toArchive.push([
+          r[0], r[1], jenis, tglGabung || '', new Date(), status,
+          JSON.stringify(r)
+        ]);
+      } else {
+        keep.push(r);
+      }
+    });
+    if (toArchive.length === 0) return;
+    archive.getRange(archive.getLastRow() + 1, 1, toArchive.length, 7).setValues(toArchive);
+    renumberDisplayNo_('Arsip_Anggota');
+    sh.getRange(2, 1, last - 1, lastCol).clearContent();
+    if (keep.length > 0) sh.getRange(2, 1, keep.length, lastCol).setValues(keep);
+    renumberDisplayNo_(tabName);
+    console.log('archiveAnggotaKeluar_ ' + tabName + ': ' + toArchive.length + ' baris dipindah');
+  });
 }
 
 function rebuildDashboardCache() {
-  // TODO: hitung stat agregat dan isi tab Dashboard_Cache
-  console.log('TODO rebuildDashboardCache');
+  const cacheView = getSheetView_('Dashboard_Cache');
+  const cache = cacheView.sh;
+  const now = new Date();
+  const bulanIni = now.getMonth();
+  const tahunIni = now.getFullYear();
+  const yymmLabel = Utilities.formatDate(now, 'Asia/Jakarta', 'yyyy-MM');
+
+  function statusCount(tabName) {
+    const sh = getSheet_(tabName);
+    if (sh.getLastRow() < 2) return { aktif: 0, nonaktif: 0, keluar: 0, total: 0 };
+    const col = sh.getRange(2, 11, sh.getLastRow() - 1, 1).getValues().flat();
+    const out = { aktif: 0, nonaktif: 0, keluar: 0, total: col.length };
+    col.forEach(function (s) {
+      const u = String(s || '').toUpperCase();
+      if (u === 'AKTIF') out.aktif++;
+      else if (u === 'NONAKTIF') out.nonaktif++;
+      else if (u === 'KELUAR') out.keluar++;
+    });
+    return out;
+  }
+
+  function lunasBulan(tabName, bulanIdx) {
+    const sh = getSheet_(tabName);
+    if (sh.getLastRow() < 2) return 0;
+    const col = sh.getRange(2, getBulanCol_(sh, bulanIdx), sh.getLastRow() - 1, 1).getValues().flat();
+    return col.filter(function (v) { return v === true; }).length;
+  }
+
+  const bike = statusCount('Anggota_Bike');
+  const car = statusCount('Anggota_Car');
+  const lunasBike = lunasBulan('Iuran_Bike', bulanIni);
+  const lunasCar = lunasBulan('Iuran_Car', bulanIni);
+
+  // Keuangan bulan berjalan
+  let masukBulan = 0;
+  let keluarBulan = 0;
+  const keu = getSheet_('Keuangan');
+  if (keu.getLastRow() >= 2) {
+    const rows = keu.getRange(2, 1, keu.getLastRow() - 1, 6).getValues();
+    rows.forEach(function (r) {
+      const tgl = r[0];
+      if (!(tgl instanceof Date)) return;
+      if (tgl.getMonth() !== bulanIni || tgl.getFullYear() !== tahunIni) return;
+      const jenis = String(r[1] || '').toLowerCase();
+      const nominal = Number(r[3] || 0);
+      if (jenis === 'masuk' || jenis === 'pemasukan') masukBulan += nominal;
+      else if (jenis === 'keluar' || jenis === 'pengeluaran') keluarBulan += nominal;
+    });
+  }
+
+  const entries = [
+    ['generatedAt', now.toISOString()],
+    ['periode', yymmLabel],
+    ['anggotaAktifTotal', bike.aktif + car.aktif],
+    ['anggotaAktifBike', bike.aktif],
+    ['anggotaAktifCar', car.aktif],
+    ['anggotaNonaktifTotal', bike.nonaktif + car.nonaktif],
+    ['anggotaKeluarTotal', bike.keluar + car.keluar],
+    ['lunasBulanIni', lunasBike + lunasCar],
+    ['lunasBulanIniBike', lunasBike],
+    ['lunasBulanIniCar', lunasCar],
+    ['belumBayarBulanIni', (bike.aktif - lunasBike) + (car.aktif - lunasCar)],
+    ['pemasukanBulan', masukBulan],
+    ['pengeluaranBulan', keluarBulan],
+    ['saldoBulan', masukBulan - keluarBulan]
+  ];
+  if (cache.getLastRow() >= 2) {
+    cache.getRange(2, 1, cache.getLastRow() - 1, cache.getLastColumn()).clearContent();
+  }
+  cache.getRange(1, 1, 1, 2).setValues([['Key', 'Value']]).setFontWeight('bold');
+  cache.getRange(2, 1, entries.length, 2).setValues(entries);
+  renumberDisplayNo_('Dashboard_Cache');
+  console.log('rebuildDashboardCache: ' + entries.length + ' entri dibuat');
 }

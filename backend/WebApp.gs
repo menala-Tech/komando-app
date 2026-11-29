@@ -28,6 +28,9 @@ const ACTION_ROUTES = {
   'flushConfigCache': flushConfigCache_,
   'getPeraturan': getPeraturan_,
   'getAcaraAktif': getAcaraAktif_,
+  'mintaPengurus': mintaPengurus_,
+  'listAntreanPengurus': listAntreanPengurus_,
+  'reviewPengurus': reviewPengurus_,
 
   // Admin
   'listAntrean': listAntrean_,
@@ -45,8 +48,37 @@ const ACTION_ROUTES = {
   'reviewCalon': reviewCalon_,
   'uploadAcara': uploadAcara_,
   'getRiwayatKetua': getRiwayatKetua_,
-  'updatePeraturan': updatePeraturan_
+  'updatePeraturan': updatePeraturan_,
+
+  // Maintenance (admin/ketua trigger manual)
+  'triggerRebuildDashboardCache': triggerRebuildDashboardCache_,
+  'migrasiPasswordKePlaintext': migrasiPasswordKePlaintextAction_,
+  'kunciSpreadsheet': kunciSpreadsheetAction_
 };
+
+function triggerRebuildDashboardCache_(payload, sessionToken) {
+  const sess = requireRole_(sessionToken, ['admin', 'ketua']);
+  const start = Date.now();
+  rebuildDashboardCache();
+  logAudit_(sess.idAnggota, 'REBUILD_DASHBOARD_CACHE', 'manual', { ms: Date.now() - start });
+  return { ok: true, data: { message: 'Dashboard cache rebuilt', ms: Date.now() - start } };
+}
+
+function migrasiPasswordKePlaintextAction_(payload, sessionToken) {
+  const sess = requireRole_(sessionToken, ['admin', 'ketua']);
+  const out = migrasiPasswordKePlaintext_();
+  logAudit_(sess.idAnggota, 'MIGRASI_PASSWORD_PLAINTEXT', 'manual', out);
+  return { ok: true, data: out };
+}
+
+function kunciSpreadsheetAction_(payload, sessionToken) {
+  const sess = requireRole_(sessionToken, ['admin', 'ketua']);
+  const out = kunciSpreadsheet_();
+  logAudit_(sess.idAnggota, 'KUNCI_SPREADSHEET', out.id, out);
+  return { ok: true, data: out };
+}
+
+const _BUILD_SIG = 'MYBUILD-29NOV-V8-DAFTAR-PENGURUS';
 
 function doPost(e) {
   try {
@@ -87,6 +119,7 @@ function health_() {
     data: {
       service: 'KOMANDO_GAS_BACKEND',
       version: '1.0.0',
+      build: _BUILD_SIG,
       timestamp: new Date().toISOString()
     }
   };

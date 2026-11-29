@@ -51,7 +51,7 @@ Preview: [http://localhost:3042/login](http://localhost:3042/login). Tampilan di
 - [x] Mockup visual (v2)
 - [x] Workspace folder struktur
 - [ ] Drive folder tree
-- [ ] Spreadsheet KOMANDO_MASTER (16 tab)
+- [x] Spreadsheet KOMANDO_MASTER (18 tab, termasuk Readme dokumentasi)
 - [ ] GAS backend boilerplate
 - [x] Frontend Next.js tersedia secara lokal
 - [ ] Deploy Vercel + GAS

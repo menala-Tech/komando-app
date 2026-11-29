@@ -49,6 +49,7 @@ function revokeSession_(sessionToken) {
   for (let i = 0; i < data.length; i++) {
     if (data[i][0] === sessionToken) {
       sh.deleteRow(i + 2);
+      renumberDisplayNo_('Token');
       return;
     }
   }
@@ -57,45 +58,39 @@ function revokeSession_(sessionToken) {
 /**
  * Login action: terima idAnggota + password → return sessionToken.
  */
+const ISSUED_PASSWORD_PREFIX = 'hmac-sha256:';
+
+function matchesAccountPassword_(password, stored) {
+  if (!stored) return false;
+  if (!stored.startsWith(ISSUED_PASSWORD_PREFIX)) return password === stored;
+  // Akun yang mungkin sudah menerima password dari GAS @28 tetap bisa masuk.
+  const expected = ISSUED_PASSWORD_PREFIX + hashPassword_(password);
+  if (stored.length !== expected.length) return false;
+  let difference = 0;
+  for (let i = 0; i < expected.length; i++) difference |= stored.charCodeAt(i) ^ expected.charCodeAt(i);
+  return difference === 0;
+}
+
 function login_(payload) {
   const idAnggota = String(payload.idAnggota || '').trim().toUpperCase();
   const password = String(payload.password || '');
   if (!idAnggota || !password) return { ok: false, error: 'ID atau password kosong' };
 
-  // Cari di Anggota_Bike dulu, lalu Anggota_Car
-  const tabs = ['Anggota_Bike', 'Anggota_Car'];
-  let found = null;
-  let role = null;
-
-  for (const tabName of tabs) {
-    const sh = getSheet_(tabName);
-    const last = sh.getLastRow();
-    if (last < 2) continue;
-    const idCol = 1; // kolom A = ID
-    const ids = sh.getRange(2, idCol, last - 1, 1).getValues().flat();
-    const rowIdx = ids.findIndex(x => String(x).toUpperCase() === idAnggota);
-    if (rowIdx >= 0) {
-      const rowData = sh.getRange(rowIdx + 2, 1, 1, sh.getLastColumn()).getValues()[0];
-      found = { tabName, row: rowIdx + 2, data: rowData };
-      role = 'anggota';
-      break;
-    }
-  }
-
+  // Pakai findAnggota_ supaya skema "No" col A yang ditambah owner tetap aman.
+  const found = findAnggota_(idAnggota);
   if (!found) return { ok: false, error: 'ID anggota tidak ditemukan' };
+  let role = 'anggota';
 
-  // Cek status (kolom tertentu; disesuaikan saat implementasi penuh)
-  // Asumsi: PasswordHash di kolom J (index 9), Status di kolom K (index 10)
-  const passwordHashCol = 9;
-  const statusCol = 10;
-  const storedHash = found.data[passwordHashCol];
-  const status = found.data[statusCol];
+  // data array sudah skip col A (No), jadi indeks: 0=ID, 1=Nama, ...,
+  // 8=FotoSelfie_URL, 9=Password, 10=Status, 11=TglGabung, 12=FotoProfil_URL.
+  const storedPw = String(found.data[9] || '');
+  const status = found.data[10];
 
   if (status && String(status).toUpperCase() !== 'AKTIF') {
     return { ok: false, error: 'Akun ' + status + '. Hubungi admin.' };
   }
 
-  if (hashPassword_(password) !== storedHash) {
+  if (!matchesAccountPassword_(password, storedPw)) {
     logAudit_(idAnggota, 'LOGIN_FAILED', 'wrong_password', null);
     return { ok: false, error: 'Password salah' };
   }

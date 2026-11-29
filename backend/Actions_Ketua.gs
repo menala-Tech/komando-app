@@ -18,9 +18,55 @@ function getDashboard_(payload, sessionToken) {
 
 function listAnggotaRajin_(payload, sessionToken) {
   requireRole_(sessionToken, ['admin', 'ketua']);
-  const limit = Number(payload.limit || 20);
-  // TODO: hitung streak bayar sebelum tgl 5 dalam 6 bulan terakhir, sort desc
-  return { ok: false, error: 'NOT_IMPLEMENTED: listAnggotaRajin_' };
+  const limit = Math.min(Number(payload && payload.limit || 20), 100);
+  const now = new Date();
+  const bulanIni = now.getMonth();
+  const tahunIni = now.getFullYear();
+
+  const bulanRange = [];
+  for (var k = 0; k < 6; k++) {
+    const d = new Date(tahunIni, bulanIni - k, 1);
+    bulanRange.push({ bulan: d.getMonth(), tahun: d.getFullYear() });
+  }
+
+  const out = [];
+  ['Bike', 'Car'].forEach(function (jenis) {
+    const tabA = jenis === 'Bike' ? 'Anggota_Bike' : 'Anggota_Car';
+    const tabI = jenis === 'Bike' ? 'Iuran_Bike' : 'Iuran_Car';
+    const shA = getSheet_(tabA);
+    const shI = getSheet_(tabI);
+    const lastA = shA.getLastRow();
+    const lastI = shI.getLastRow();
+    if (lastA < 2 || lastI < 2) return;
+
+    const anggotaRows = shA.getRange(2, 1, lastA - 1, 13).getValues();
+    const iuranIds = shI.getRange(2, 1, lastI - 1, 1).getValues().flat();
+    const monthCols = Array.from({ length: 12 }, function (_, i) { return getBulanCol_(shI, i); });
+    const grid = shI.getRange(2, 1, lastI - 1, shI.getLastColumn()).getValues();
+
+    anggotaRows.forEach(function (r) {
+      if (String(r[10] || '').toUpperCase() !== 'AKTIF') return;
+      const id = String(r[0] || '').toUpperCase();
+      const idxI = iuranIds.findIndex(function (x) { return String(x).toUpperCase() === id; });
+      if (idxI < 0) return;
+      var lunas = 0;
+      bulanRange.forEach(function (b) {
+        // Grid hanya memuat status tahun berjalan; bulan di tahun lalu tidak dihitung.
+        if (b.tahun !== tahunIni) return;
+        if (grid[idxI][monthCols[b.bulan] - 1] === true) lunas++;
+      });
+      out.push({
+        idAnggota: id,
+        nama: String(r[1] || ''),
+        jenis: jenis,
+        lunas6Bulan: lunas,
+        periode: bulanRange.length
+      });
+    });
+  });
+
+  out.sort(function (a, b) { return b.lunas6Bulan - a.lunas6Bulan; });
+  return { ok: true, data: out.slice(0, limit) };
 }
 
 function reviewCalon_(payload, sessionToken) {

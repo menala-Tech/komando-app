@@ -2,11 +2,12 @@
  * Config reader — baca tab `Config` sebagai key-value.
  * Cache 5 menit via CacheService untuk mengurangi hit ke sheet.
  *
- * Tab `Config` struktur: kolom A = key, kolom B = value, kolom C = keterangan (opsional).
+ * Tab `Config` fisik: A = No, B = Key, C = Value, D = Keterangan.
+ * getSheet_ mempertahankan indeks logis lama (Key/Value/Keterangan = 1/2/3).
  * Baris 1 = header, data mulai baris 2.
  */
 
-const CONFIG_CACHE_KEY = 'komando_config_v1';
+const CONFIG_CACHE_KEY = 'komando_config_v2';
 const CONFIG_CACHE_TTL = 300; // 5 menit
 
 function getConfigAll_() {
@@ -15,6 +16,8 @@ function getConfigAll_() {
   if (cached) return JSON.parse(cached);
 
   const sh = getSheet_('Config');
+  // `getSheet_` otomatis melewati kolom No bila ada; gunakan kolom logis Key=1,
+  // Value=2 agar tidak menggeser dua kali.
   const values = sh.getRange(2, 1, Math.max(1, sh.getLastRow() - 1), 2).getValues();
   const config = {};
   for (const row of values) {
@@ -61,8 +64,8 @@ function getConfig_(payload, sessionToken) {
 }
 
 /**
- * Isi default config saat setup pertama kali.
- * Jalankan manual dari editor GAS 1x saja.
+ * Tambahkan hanya key Config yang belum ada. Nilai yang telah diatur owner
+ * tidak pernah ditimpa oleh fungsi setup.
  */
 function setupConfigDefaults() {
   const sh = getSheet_('Config');
@@ -103,10 +106,10 @@ function setupConfigDefaults() {
     ['whitelistAdmin', '', 'ID anggota role admin, dipisah koma. Contoh: K-2611-0001,K-2611-0002'],
     ['whitelistKetua', '', 'ID anggota role ketua, dipisah koma']
   ];
-  sh.clear();
-  sh.getRange(1, 1, defaults.length, 3).setValues(defaults);
-  sh.setFrozenRows(1);
-  sh.getRange(1, 1, 1, 3).setFontWeight('bold').setBackground('#1A1A1A').setFontColor('#F5B83D');
-  sh.autoResizeColumns(1, 3);
+  const existing = getConfigAll_();
+  defaults.slice(1).forEach(function (row) {
+    if (existing[row[0]] === undefined) sh.appendRow(row);
+  });
+  setupAllSheets();
   invalidateConfigCache_();
 }

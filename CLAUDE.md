@@ -40,7 +40,7 @@ komando-app/
 
 ### 2.2 Spreadsheet Master
 - **`KOMANDO_MASTER`** — ID dicatat di `docs/RESOURCES.md` setelah dibuat
-- **16 tab** (lihat `docs/ARSITEKTUR.md` bagian Sheet)
+- **18 tab** termasuk `Readme` (lihat `docs/ARSITEKTUR.md` bagian Sheet)
 
 ### 2.3 GAS Backend
 - **Project:** `KOMANDO_GAS_BACKEND` (standalone, clasp-managed)
@@ -85,6 +85,30 @@ Dokumen di atas dibuat progresif sesuai kemajuan implementasi. Kalau belum ada,
 tanya owner atau cek riwayat sesi.
 
 ---
+
+## PASSWORD ANGGOTA — PLAINTEXT TERSINKRON (28 NOV 2026)
+
+Keputusan owner: skema kredensial mencontoh PIN di PWA Menala Isi-Saldo.
+- Kolom `PasswordHash` di tab `Anggota_Bike/Car` diganti menjadi `Password`
+  plaintext di kolom J (index 9). Satu file migration helper
+  `migrasiPasswordKePlaintext_()` rename header + reset isi yang terlihat
+  seperti hash (base64 ≥40 char) ke `K12345`.
+- Password awal setiap calon yang menyelesaikan form daftar = `K12345`.
+  Form `/daftar?token=…` tidak lagi minta password. Anggota wajib ganti
+  via menu Profil setelah login pertama.
+- Perubahan password dari PWA (`gantiPassword`) menulis plaintext langsung
+  ke kolom J sehingga sheet = source of truth; admin bisa lihat/reset dari
+  tab.
+- **DEPENDENCY WAJIB**: spreadsheet `KOMANDO_MASTER` HARUS Restricted
+  (hanya owner + writer eksplisit). Kalau sharing `anyoneWithLink: reader`
+  masih aktif, siapa saja yang punya link spreadsheet bisa lihat password
+  semua anggota. Jalankan action `kunciSpreadsheet` setelah deploy GAS.
+- Fungsi `hashPassword_` dan `setupSalt` disisakan sebagai no-op/compat,
+  tidak lagi dipanggil di jalur login/daftar/gantiPassword.
+
+Aktivasi: setelah `clasp push + deploy`, admin/ketua panggil action
+`kunciSpreadsheet` lalu `migrasiPasswordKePlaintext` sekali. Smoke test
+login K-2611-0001 dengan password baru `K12345` sebelum umumkan ke anggota.
 
 ## 6. HANDOFF TAMPILAN LOGIN (28 NOVEMBER 2026 WIB)
 

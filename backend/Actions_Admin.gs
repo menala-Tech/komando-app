@@ -99,6 +99,7 @@ function listBuktiPending_(payload, sessionToken) {
         bulan: period ? period.bulan : -1,
         tahun: period ? period.tahun : 0,
         nominal: Number(r[5] || 0),
+        buktiUrl: String(r[6] || ''),
         catatan: String(r[10] || ''),
         status: 'PENDING'
       };
@@ -140,29 +141,28 @@ function verifyBukti_(payload, sessionToken) {
         const bIdx = period ? period.bulan : -1;
 
         const newStatus = action === 'APPROVE' ? 'DIVERIFIKASI' : 'DITOLAK';
+        // Pastikan target iuran ada sebelum bukti berubah status. Jangan
+        // mengonfirmasi pembayaran bila centang Bike/Car tidak bisa ditulis.
+        if (action === 'APPROVE') {
+          const iuranTab = jenis === 'Car' ? 'Iuran_Car' : 'Iuran_Bike';
+          const iuranSh = getSheet_(iuranTab);
+          const ilast = iuranSh.getLastRow();
+          if (ilast < 2) return { ok: false, error: 'Tab iuran belum memiliki anggota; bukti tetap PENDING' };
+          const ids = iuranSh.getRange(2, 1, ilast - 1, 1).getValues().flat();
+          const idx = ids.findIndex(function (x) {
+            return String(x).toUpperCase() === idAnggota.toUpperCase();
+          });
+          if (idx < 0) return { ok: false, error: 'ID tidak ditemukan di ' + iuranTab + '; bukti tetap PENDING' };
+          let bulanCol;
+          try { bulanCol = getBulanCol_(iuranSh, bIdx); }
+          catch (err) { return { ok: false, error: 'Kolom iuran tidak siap; bukti tetap PENDING' }; }
+          iuranSh.getRange(idx + 2, bulanCol).setValue(true);
+        }
+
         sh.getRange(row, 8).setValue(newStatus);
         sh.getRange(row, 9).setValue(sess.idAnggota);
         sh.getRange(row, 10).setValue(new Date());
         if (alasan) sh.getRange(row, 11).setValue(alasan);
-
-        // Centang kolom bulan di tab Iuran_Bike/Car saat APPROVE
-        if (action === 'APPROVE' && bIdx >= 0) {
-          const iuranTab = jenis === 'Car' ? 'Iuran_Car' : 'Iuran_Bike';
-          try {
-            const iuranSh = getSheet_(iuranTab);
-            const ilast = iuranSh.getLastRow();
-            if (ilast >= 2) {
-              const ids = iuranSh.getRange(2, 1, ilast - 1, 1).getValues().flat();
-              const idx = ids.findIndex(function (x) {
-                return String(x).toUpperCase() === idAnggota.toUpperCase();
-              });
-              if (idx >= 0) {
-                // Kolom C..N = Jan..Des (bIdx + 3)
-                iuranSh.getRange(idx + 2, bIdx + 3).setValue(true);
-              }
-            }
-          } catch (err) { /* iuran tab mungkin belum ada */ }
-        }
 
         return { ok: true, status: newStatus, idAnggota: idAnggota, bulanIdx: bIdx };
       }
@@ -179,16 +179,70 @@ function verifyBukti_(payload, sessionToken) {
 
 function nonaktifkanAnggota_(payload, sessionToken) {
   const sess = requireRole_(sessionToken, ['admin', 'ketua']);
-  // TODO: update Status, log, pindahkan ke Arsip_Anggota setelah 30 hari (via trigger)
-  return { ok: false, error: 'NOT_IMPLEMENTED: nonaktifkanAnggota_' };
+  const id = String(payload && payload.idAnggota || '').trim().toUpperCase();
+  const alasan = String(payload && payload.alasan || '').trim();
+  const statusBaru = String(payload && payload.status || 'NONAKTIF').toUpperCase();
+  if (!id) return { ok: false, error: 'idAnggota kosong' };
+  if (statusBaru !== 'NONAKTIF' && statusBaru !== 'KELUAR' && statusBaru !== 'AKTIF') {
+    return { ok: false, error: 'status harus AKTIF/NONAKTIF/KELUAR' };
+  }
+
+  const result = withLock_(function () {
+    const found = findAnggota_(id);
+    if (!found) return { ok: false, error: 'Anggota tidak ditemukan' };
+    const sh = getSheet_(found.tabName);
+    sh.getRange(found.row, 11).setValue(statusBaru); // kolom logis 11 = Status
+    return { ok: true, tabName: found.tabName, nama: found.data[1] };
+  });
+  if (!result.ok) return result;
+
+  logAudit_(sess.idAnggota, 'SET_STATUS_ANGGOTA', id, { status: statusBaru, alasan: alasan, tab: result.tabName });
+  return { ok: true, data: { idAnggota: id, status: statusBaru, nama: result.nama } };
 }
 
 function getListBelumBayar_(payload, sessionToken) {
   requireRole_(sessionToken, ['admin', 'ketua']);
-  const jenis = payload.jenis || 'Semua'; // Bike/Car/Semua
-  const bulan = payload.bulan || new Date().getMonth(); // 0-11
-  // TODO: cross reference Anggota x Iuran, return list dengan tunggakan bulan
-  return { ok: false, error: 'NOT_IMPLEMENTED: getListBelumBayar_' };
+  const jenisFilter = String(payload && payload.jenis || 'Semua');
+  const bulanNow = new Date().getMonth();
+  const bulanRaw = payload && payload.bulan;
+  const bulan = (bulanRaw === 0 || bulanRaw) ? Number(bulanRaw) : bulanNow;
+  if (!(bulan >= 0 && bulan <= 11)) return { ok: false, error: 'bulan di luar 0..11' };
+
+  const result = [];
+  ['Bike', 'Car'].forEach(function (jenis) {
+    if (jenisFilter !== 'Semua' && jenisFilter !== jenis) return;
+    const tabAnggota = jenis === 'Bike' ? 'Anggota_Bike' : 'Anggota_Car';
+    const tabIuran = jenis === 'Bike' ? 'Iuran_Bike' : 'Iuran_Car';
+    const shA = getSheet_(tabAnggota);
+    const shI = getSheet_(tabIuran);
+    const lastA = shA.getLastRow();
+    if (lastA < 2) return;
+
+    // Build map ID→lunas dari posisi bulan yang dibaca melalui header.
+    const lunasMap = {};
+    const lastI = shI.getLastRow();
+    if (lastI >= 2) {
+      const ids = shI.getRange(2, 1, lastI - 1, 1).getValues().flat();
+      const col = shI.getRange(2, getBulanCol_(shI, bulan), lastI - 1, 1).getValues().flat();
+      for (var i = 0; i < ids.length; i++) {
+        lunasMap[String(ids[i]).toUpperCase()] = col[i] === true;
+      }
+    }
+
+    const rows = shA.getRange(2, 1, lastA - 1, 13).getValues();
+    rows.forEach(function (r) {
+      const status = String(r[10] || '').toUpperCase();
+      if (status !== 'AKTIF') return;
+      const id = String(r[0] || '').toUpperCase();
+      if (lunasMap[id]) return;
+      result.push({
+        idAnggota: id, nama: String(r[1] || ''), wa: String(r[3] || ''),
+        jenis: jenis, bulan: bulan
+      });
+    });
+  });
+
+  return { ok: true, data: { bulan: bulan, jumlah: result.length, rows: result } };
 }
 
 function inputKeuangan_(payload, sessionToken) {
@@ -209,6 +263,48 @@ function inputKeuangan_(payload, sessionToken) {
 
 function getRiwayatAdmin_(payload, sessionToken) {
   requireRole_(sessionToken, ['admin']);
-  // TODO: baca Bukti dengan filter opsional (bulan, status, jenis, search nama/id)
-  return { ok: false, error: 'NOT_IMPLEMENTED: getRiwayatAdmin_' };
+  const filter = payload || {};
+  const bulanF = (filter.bulan === 0 || filter.bulan) ? Number(filter.bulan) : null;
+  const tahunF = filter.tahun ? Number(filter.tahun) : null;
+  const statusF = filter.status ? String(filter.status).toUpperCase() : null;
+  const jenisF = filter.jenis ? String(filter.jenis) : null;
+  const searchF = filter.search ? String(filter.search).toLowerCase() : null;
+  const limit = Math.min(Number(filter.limit || 500), 2000);
+
+  const sh = getSheet_('Bukti');
+  const last = sh.getLastRow();
+  if (last < 2) return { ok: true, data: [] };
+  const vals = sh.getRange(2, 1, last - 1, 12).getValues();
+  const out = [];
+  for (var i = vals.length - 1; i >= 0; i--) {
+    const r = vals[i];
+    const period = parseBulanBukti_(r[4]);
+    const status = String(r[7] || '').toUpperCase();
+    const jenis = String(r[3] || '');
+    const id = String(r[1] || '');
+    const nama = String(r[2] || '');
+    if (bulanF !== null && (!period || period.bulan !== bulanF)) continue;
+    if (tahunF !== null && (!period || period.tahun !== tahunF)) continue;
+    if (statusF && status !== statusF) continue;
+    if (jenisF && jenis !== jenisF) continue;
+    if (searchF) {
+      const hay = (id + ' ' + nama).toLowerCase();
+      if (hay.indexOf(searchF) < 0) continue;
+    }
+    out.push({
+      buktiId: String(r[11] || ''),
+      idAnggota: id, nama: nama, jenis: jenis,
+      tanggalUpload: r[0] instanceof Date ? r[0].toISOString() : String(r[0]),
+      bulan: period ? period.bulan : -1,
+      tahun: period ? period.tahun : 0,
+      nominal: Number(r[5] || 0),
+      buktiUrl: String(r[6] || ''),
+      status: status,
+      verifiedBy: String(r[8] || ''),
+      verifiedAt: r[9] instanceof Date ? r[9].toISOString() : String(r[9] || ''),
+      catatan: String(r[10] || '')
+    });
+    if (out.length >= limit) break;
+  }
+  return { ok: true, data: out };
 }
