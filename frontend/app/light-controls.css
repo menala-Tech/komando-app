@@ -130,8 +130,8 @@ body .kc-shell :is(.kc-page-head h1, .popup-card h4),
 body .kc-shell[data-anggota-ui] :is(.kp-text h1, .kc-card-page .kc-page-head h1) {
   font-family: var(--font-komando-display), "Arial Black", sans-serif;
   font-style: italic;
-  font-weight: 900;
-  letter-spacing: -.018em;
+  font-weight: 800;
+  letter-spacing: .025em;
   text-wrap: balance;
 }
 
@@ -142,15 +142,28 @@ body .kc-shell :is(.kc-page-head h1, .kp-text h1) {
 body .kc-shell :is(h2, h3) {
   font-family: var(--font-komando-display), system-ui, sans-serif;
   font-style: italic;
-  font-weight: 900;
-  letter-spacing: -.015em;
+  font-weight: 800;
+  letter-spacing: .02em;
 }
 
-/* Thin red reflection on the display lettering, independent of the metal wordmark. */
+/* A white reflection inside each line of dark lettering, with a fine red rim. */
 body .kc-shell :is(.kc-page-head h1, .kp-text h1, .popup-card h4, h2, h3) {
-  -webkit-text-stroke: .045em #e8334e;
+  -webkit-text-stroke: .02em #dd3450;
   paint-order: stroke fill;
-  text-shadow: 0 1px 4px #e8334e69;
+  text-shadow: 0 1px 2px #dd345050;
+}
+
+@supports (background-clip: text) and (background-size: 1lh) {
+  @media screen and (forced-colors: none) {
+    body .kc-shell :is(.kc-page-head h1, .kp-text h1, .popup-card h4, h2, h3) {
+      background-image: linear-gradient(180deg, #172842 24%, #c1d3e6 30%, #fff 34%, #a6bfd8 37%, #172842 44%, #111e32 100%);
+      background-size: 100% 1lh;
+      background-repeat: repeat-y;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: none;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

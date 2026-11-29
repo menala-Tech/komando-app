@@ -14,7 +14,7 @@ const inter = Inter({
 const tomorrow = Tomorrow({
   variable: "--font-komando-display",
   subsets: ["latin"],
-  weight: "900",
+  weight: "800",
   style: "italic",
   display: "swap",
 });
