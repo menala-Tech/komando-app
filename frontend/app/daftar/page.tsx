@@ -147,7 +147,10 @@ function DaftarInner() {
   return (
     <main className="kc-shell">
       <section className="kc-page kc-access-page">
-        <KomandoSharedLogos />
+        <div className="kc-co-brand kc-role-brand">
+          <div className="kc-wordmark">KOMANDO</div>
+          <KomandoSharedLogos compact />
+        </div>
         <header className="kc-page-head">
           <p className="kc-kicker">Pendaftaran anggota</p>
           <h1>Lengkapi Data Anda</h1>

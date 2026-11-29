@@ -137,7 +137,7 @@ export default function AdminPage() {
 
   return (
     <main className="kc-shell" data-anggota-ui="glass">
-      <section className="kc-page">
+      <section className="kc-page kc-admin-page">
         <div className="kc-co-brand kc-role-brand">
           <div className="kc-wordmark">KOMANDO</div>
           <KomandoSharedLogos compact />
@@ -148,29 +148,20 @@ export default function AdminPage() {
           <p>Masuk sebagai <strong>{session.id}</strong>.</p>
         </header>
 
-        <div className="kp-grid" aria-label="Ringkasan admin">
-          <div className="kd-glass kp-stat">
-            <span className="kp-label">Antrean baru</span>
-            <strong className="kp-value" data-state={antrean && antrean.length ? "warn" : "ok"}>
+        <dl className="kc-admin-summary" aria-label="Ringkasan admin">
+          <div>
+            <dt>Antrean baru</dt>
+            <dd data-state={antrean && antrean.length ? "warn" : "ok"}>
               {antrean ? `${antrean.length} calon` : antreanErr ? "—" : "…"}
-            </strong>
+            </dd>
           </div>
-          <div className="kd-glass kp-stat">
-            <span className="kp-label">Bukti pending</span>
-            <strong className="kp-value" data-state={bukti && bukti.length ? "warn" : "ok"}>
+          <div>
+            <dt>Bukti pending</dt>
+            <dd data-state={bukti && bukti.length ? "warn" : "ok"}>
               {bukti ? `${bukti.length} bukti` : buktiErr ? "—" : "…"}
-            </strong>
+            </dd>
           </div>
-          <div className="kd-glass kp-stat">
-            <span className="kp-label">ID sesi</span>
-            <strong
-              className="kp-value"
-              style={{ fontFamily: "var(--font-jetbrains, monospace)", fontSize: "clamp(14px,1.6vw,18px)" }}
-            >
-              {session.id}
-            </strong>
-          </div>
-        </div>
+        </dl>
 
         {notice && (
           <div className={`kc-notice ${notice.kind}`} role={notice.kind === "error" ? "alert" : "status"} aria-live="polite" style={{ marginTop: 16 }}>
@@ -187,7 +178,7 @@ export default function AdminPage() {
           {session.role === "admin" && <button type="button" role="tab" aria-selected={tab === "riwayat"} className="kc-role-button" onClick={() => setTab("riwayat")}>Riwayat bukti</button>}
         </div>
 
-        {tab === "antrean" && <div className="kc-panel" style={{ marginTop: 16 }}>
+        {tab === "antrean" && <div className="kc-panel kc-admin-panel">
           <h2>Antrean pendaftaran</h2>
           {antrean === null && !antreanErr && <p>Memuat antrean…</p>}
           {antreanErr && (
@@ -234,7 +225,7 @@ export default function AdminPage() {
           )}
         </div>}
 
-        {tab === "bukti" && <div className="kc-panel" style={{ marginTop: 16 }}>
+        {tab === "bukti" && <div className="kc-panel kc-admin-panel">
           <h2>Bukti bayar pending</h2>
           {bukti === null && !buktiErr && <p>Memuat bukti…</p>}
           {buktiErr && <p className="kc-notice" role="alert">{buktiErr}</p>}
