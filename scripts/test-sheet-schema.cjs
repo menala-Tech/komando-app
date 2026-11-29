@@ -16,6 +16,7 @@ class MockRange {
   getValue() { return this.sheet.value(this.row, this.col); }
   getDisplayValue() { const v = this.getValue(); return v instanceof Date ? v.toISOString() : String(v ?? ""); }
   setValue(value) { this.sheet.put(this.row, this.col, value); return this; }
+  setRichTextValue(value) { return this.setValue(value); }
   setValues(values) {
     assert.equal(values.length, this.rows, "setValues row count");
     values.forEach((row, r) => {
@@ -46,6 +47,8 @@ class MockSheet {
     return 0;
   }
   getLastColumn() { return Math.max(0, ...this.cells.map(row => row.length)); }
+  getMaxRows() { return 500; }
+  setFrozenRows() {}
   appendRow(row) { this.cells.push(row.slice()); return this; }
   deleteRow(row) { this.cells.splice(row - 1, 1); }
 }
@@ -56,6 +59,7 @@ const memberData = (id, name, jenis) => [id, name, "", "6281234567890", jenis, "
 const schemas = {
   Config: { headers: ["Key", "Value", "Keterangan"] },
   ConfigLegacy: { headers: ["Key", "Value", "Keterangan"] },
+  Antrean: { headers: ["Timestamp", "RequestId", "Nama", "Wa", "Jenis", "TokenDaftar", "Expiry", "Status"] },
   Pengurus: { headers: ["ID Anggota", "Jabatan"] },
   Anggota_Bike: { headers: memberHeaders },
   Anggota_Car: { headers: memberHeaders },
@@ -74,7 +78,7 @@ const sheets = new Map([
     [3, "templatePopupBelumBayar", "{bulan} {nama} {nominal}", ""],
   ])],
   ["ConfigLegacy", new MockSheet("ConfigLegacy", [["Key", "Value", "Keterangan"], ["namaKomunitas", "LEGACY", ""]])],
-  ["Pengurus", new MockSheet("Pengurus", [["No", "ID Anggota", "Jabatan"], [1, "K-PENGURUS", "Ketua Umum"]])],
+  ["Pengurus", new MockSheet("Pengurus", [["No", "ID Anggota", "Jabatan", "Password", "Link PWA"], [1, "K-PENGURUS", "Ketua Umum"], [2, "K-CAR", "Sekretaris"]])],
   ["Anggota_Bike", new MockSheet("Anggota_Bike", [["No", ...memberHeaders], [1, ...memberData("K-BIKE", "Test Bike", "Bike")]])],
   ["Anggota_Car", new MockSheet("Anggota_Car", [["No", ...memberHeaders], [1, ...memberData("K-CAR", "Test Car", "Car")]])],
   ["Peraturan", new MockSheet("Peraturan", [["No", "No", "Judul", "Isi", "UpdatedAt", "UpdatedBy"], [1, 42, "Judul", "Isi", "", ""]])],
@@ -101,7 +105,10 @@ const context = vm.createContext({
   Proxy,
   SPREADSHEET_ID: "TEST",
   SHEET_SCHEMAS: schemas,
-  SpreadsheetApp: { openById: () => ({ getSheetByName: name => sheets.get(name) || null }) },
+  SpreadsheetApp: { openById: () => ({
+    getSheetByName: name => sheets.get(name) || null,
+    insertSheet(name) { const sheet = new MockSheet(name, []); sheets.set(name, sheet); return sheet; },
+  }) },
   CacheService: { getScriptCache: () => ({
     get: key => contextCache.get(key) || null,
     put: (key, value) => contextCache.set(key, value),
@@ -114,10 +121,44 @@ const context = vm.createContext({
   randomToken_: () => "test-token",
 });
 const contextCache = new Map();
-for (const file of ["backend/Helpers.gs", "backend/Config.gs", "backend/Actions_Admin.gs", "backend/Auth.gs", "backend/Actions_Anggota.gs"]) {
+for (const file of ["backend/Helpers.gs", "backend/Config.gs", "backend/Actions_Admin.gs", "backend/Auth.gs", "backend/Actions_Anggota.gs", "backend/KomandoHub.gs", "backend/Actions_Pengurus.gs"]) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, "..", file), "utf8"), context, { filename: file });
 }
 context.logAudit_ = () => {};
+context.createSession_ = () => ({ token: "test-session", expiry: new Date() });
+const testLogin = context.login_({ idAnggota: "K-BIKE", password: "secret-test" });
+assert.equal(testLogin.ok, true);
+assert.equal(testLogin.data.role, "anggota");
+assert.equal(testLogin.data.jenis, "Bike");
+assert.equal(context.login_({ idAnggota: "K-BIKE", password: "wrong" }).ok, false);
+const stagingConfig = context.getConfigAll_();
+stagingConfig.whitelistAdmin = "K-CAR";
+context.getConfigAll_ = () => stagingConfig;
+context.hashPassword_ = (value) => require("node:crypto").createHmac("sha256", "fixture-only")
+  .update(value).digest("base64");
+const issued = require("node:crypto").randomBytes(12).toString("hex");
+let sharingAccess = "anyone";
+context.DriveApp = { Access: { PRIVATE: "private" }, getFileById: () => ({
+  getSharingAccess: () => sharingAccess,
+}) };
+context.SpreadsheetApp.newRichTextValue = () => ({
+  setText(text) { this.text = text; return this; },
+  setLinkUrl() { return this; },
+  build() { return this.text; },
+});
+assert.throws(() => context.simpanPasswordAkun_("K-CAR", context.findAnggota_("K-CAR"), issued, true), /Terbatas/);
+assert.equal(sheets.get("Pengurus").value(3, 4), "");
+assert.equal(sheets.get("Anggota_Car").value(2, 11), "secret-test");
+sharingAccess = "private";
+context.simpanPasswordAkun_("K-CAR", context.findAnggota_("K-CAR"), issued, true);
+assert.equal(sheets.get("Pengurus").value(3, 4), issued);
+assert.equal(sheets.get("Anggota_Car").value(2, 11), issued);
+assert.equal(context.login_({ idAnggota: "K-CAR", password: issued }).data.role, "admin");
+assert.equal(context.login_({ idAnggota: "K-CAR", password: "secret-test" }).ok, false);
+assert.equal(context.login_({ idAnggota: "K-CAR", password: "wrong" }).ok, false);
+sheets.get("Anggota_Car").put(2, 11, "hmac-sha256:" + context.hashPassword_(issued));
+assert.equal(context.login_({ idAnggota: "K-CAR", password: issued }).data.role, "admin");
+assert.equal(context.login_({ idAnggota: "K-BIKE", password: "secret-test" }).data.role, "anggota");
 let currentSession = { idAnggota: "K-TEST", role: "admin" };
 context.verifySession_ = () => currentSession;
 
@@ -176,4 +217,47 @@ currentSession = { idAnggota: "K-ADMIN", role: "admin" };
 const arrears = context.getListBelumBayar_({ bulan: 10 }, "admin-session");
 assert.deepEqual(JSON.parse(JSON.stringify(arrears.data.rows.map(row => row.idAnggota))), ["K-CAR"], "unpaid list routes by Bike/Car checkboxes");
 
-console.log("PASS: No-column mapping, legacy mapping, Pengurus lookup, Peraturan business No, text/Date period parsing, Bike/Car routing, dues/history totals, missing-row and invalid-period fail-closed, duplicate verify.");
+const signupId = "K-9912-0042";
+const signupToken = "fixture-signup";
+const signupPassword = "00001234";
+const uploadedFolders = [];
+const antreanSignup = new MockSheet("Antrean", [
+  ["No", ...schemas.Antrean.headers],
+  [1, new Date(), "fixture-req", "Calon fiktif", "620000000000", "Car", signupToken, new Date(Date.now() + 60_000), "DIKONFIRMASI"],
+]);
+sheets.set("Antrean", antreanSignup);
+context.nextIdAnggota_ = () => signupId;
+context.Utilities = { base64Decode: () => [1, 2, 3], newBlob: () => ({}) };
+context.validateFotoBytes_ = () => true;
+context.getOrCreateKomandoSubfolder_ = (name) => {
+  uploadedFolders.push(name);
+  return { createFile: () => ({ getId: () => "fixture", getUrl: () => "https://example.invalid/fixture" }) };
+};
+const signup = {
+  token: signupToken, nik: "0000000000000000", alamat: "Alamat simulasi", tglLahir: "1990-01-01",
+  plat: "DEMO", password: signupPassword, fotoSelfieDataUrl: "data:image/png;base64,AAAA",
+};
+assert.equal(context.daftar_({ ...signup, password: "short" }).ok, false);
+assert.equal(uploadedFolders.length, 0, "bad password must be rejected before uploads");
+const created = context.daftar_(signup);
+assert.equal(created.ok, true);
+assert.equal(created.data.jenis, "Car");
+assert.deepEqual(uploadedFolders, ["Foto_Selfie"], "KTP is optional on the server");
+assert.equal(context.findAnggota_(signupId).data[9], signupPassword, "preserve a numeric-looking password exactly");
+assert.equal(context.login_({ idAnggota: signupId, password: signupPassword }).ok, true);
+assert.equal(context.daftar_(signup).ok, false, "registration token consumed");
+
+currentSession = { idAnggota: signupId, role: "anggota" };
+assert.equal(context.mintaPengurus_({ jabatan: "Satgas" }, "fixture").ok, true);
+assert.equal(context.mintaPengurus_({ jabatan: "Satgas" }, "fixture").ok, false);
+assert.throws(() => context.listAntreanPengurus_({}, "fixture"), /FORBIDDEN/);
+assert.throws(() => context.reviewPengurus_({ idAnggota: signupId, action: "approve" }, "fixture"), /FORBIDDEN/);
+stagingConfig.frontendUrl = "https://example.invalid";
+currentSession = { idAnggota: "K-ADMIN", role: "admin" };
+assert.equal(context.listAntreanPengurus_({}, "fixture").data.length, 1);
+assert.equal(context.reviewPengurus_({ idAnggota: signupId, action: "approve" }, "fixture").data.link,
+  "https://example.invalid/login?tujuan=pengurus");
+assert.equal(context.getJabatanPengurus_(signupId), "Satgas");
+assert.equal(context.reviewPengurus_({ idAnggota: signupId, action: "approve" }, "fixture").ok, false);
+assert.equal(context.login_({ idAnggota: signupId, password: signupPassword }).data.role, "anggota");
+console.log("PASS: skema No, iuran Bike/Car, daftar tanpa KTP, password sesuai input, token sekali pakai, dan review Pengurus tanpa perubahan role.");

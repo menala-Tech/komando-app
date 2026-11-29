@@ -93,15 +93,17 @@ function daftar_(payload) {
   const alamat = String(payload.alamat || '').trim();
   const tglLahir = String(payload.tglLahir || '').trim();
   const plat = String(payload.plat || '').trim();
-  // Password awal selalu "K12345" — anggota ganti sendiri via Profil setelah login.
-  const INITIAL_PASSWORD = 'K12345';
+  const password = typeof payload.password === 'string' ? payload.password : '';
+  if (password.trim().length < 8 || password.length > 64 || password.startsWith('hmac-sha256:')) {
+    return { ok: false, error: 'Masukkan password pendaftaran yang valid (8 sampai 64 karakter)' };
+  }
 
   if (!/^\d{16}$/.test(nik)) return { ok: false, error: 'NIK harus tepat 16 digit angka' };
   if (!alamat) return { ok: false, error: 'Alamat wajib diisi' };
   if (!tglLahir) return { ok: false, error: 'Tanggal lahir wajib diisi' };
   if (!plat) return { ok: false, error: 'Plat kendaraan wajib diisi' };
 
-  // Upload foto KTP + Selfie (wajib, pakai validasi magic byte yang sama)
+  // Selfie wajib. Foto KTP hanya diproses jika dikirim.
   function uploadFotoAnggota_(dataUrl, subfolder, baseName) {
     const m = String(dataUrl || '').match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);
     if (!m) return { ok: false, error: 'Format foto ' + baseName + ' tidak valid' };
@@ -121,7 +123,9 @@ function daftar_(payload) {
     return { ok: true, id: file.getId(), url: file.getUrl() };
   }
 
-  const ktpUp = uploadFotoAnggota_(payload.fotoKtpDataUrl, 'Foto_KTP', 'ktp_' + nama.replace(/\s+/g,'_'));
+  const ktpUp = payload.fotoKtpDataUrl
+    ? uploadFotoAnggota_(payload.fotoKtpDataUrl, 'Foto_KTP', 'ktp_' + nama.replace(/\s+/g,'_'))
+    : { ok: true, url: '' };
   if (!ktpUp.ok) return { ok: false, error: ktpUp.error };
   const selfieUp = uploadFotoAnggota_(payload.fotoSelfieDataUrl, 'Foto_Selfie', 'selfie_' + nama.replace(/\s+/g,'_'));
   if (!selfieUp.ok) {
@@ -155,12 +159,13 @@ function daftar_(payload) {
     const newRow = anggotaSh.getLastRow() + 1;
     anggotaSh.appendRow([
       idAnggota, nama, nik, wa, alamat, tglLahir, plat,
-      ktpUp.url, selfieUp.url, INITIAL_PASSWORD, 'AKTIF', now, ''
+      ktpUp.url, selfieUp.url, '', 'AKTIF', now, ''
     ]);
     // Kolom NIK dan WA adalah string digit panjang; Sheet default-nya
     // auto-detect angka → bisa jadi 3.17e+15. Paksa text supaya utuh.
     anggotaSh.getRange(newRow, 3).setNumberFormat('@').setValue(nik);
     anggotaSh.getRange(newRow, 4).setNumberFormat('@').setValue(wa);
+    anggotaSh.getRange(newRow, 10).setRichTextValue(SpreadsheetApp.newRichTextValue().setText(password).build());
 
     // Baris kosong di tab Iuran; No fisik ditambahkan oleh helper sheet.
     try {
@@ -500,11 +505,11 @@ function gantiPassword_(payload, sessionToken) {
   const result = withLock_(function () {
     const found = findAnggota_(sess.idAnggota);
     if (!found) return { ok: false, error: 'Anggota tidak ditemukan' };
-    const sh = getSheet_(found.tabName);
-    const storedPw = String(found.data[9] || ''); // kolom J = Password plaintext
-    if (oldPw !== storedPw) return { ok: false, error: 'Password lama salah' };
-    // Kolom logis 10 = Password; helper menyesuaikan No fisik.
-    sh.getRange(found.row, 10).setValue(newPw);
+    const storedPw = String(found.data[9] || '');
+    if (!matchesAccountPassword_(oldPw, storedPw)) {
+      return { ok: false, error: 'Password lama salah' };
+    }
+    simpanPasswordAkun_(sess.idAnggota, found, newPw, false);
     return { ok: true };
   });
   if (!result.ok) return result;

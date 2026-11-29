@@ -58,6 +58,19 @@ function revokeSession_(sessionToken) {
 /**
  * Login action: terima idAnggota + password → return sessionToken.
  */
+const ISSUED_PASSWORD_PREFIX = 'hmac-sha256:';
+
+function matchesAccountPassword_(password, stored) {
+  if (!stored) return false;
+  if (!stored.startsWith(ISSUED_PASSWORD_PREFIX)) return password === stored;
+  // Akun yang mungkin sudah menerima password dari GAS @28 tetap bisa masuk.
+  const expected = ISSUED_PASSWORD_PREFIX + hashPassword_(password);
+  if (stored.length !== expected.length) return false;
+  let difference = 0;
+  for (let i = 0; i < expected.length; i++) difference |= stored.charCodeAt(i) ^ expected.charCodeAt(i);
+  return difference === 0;
+}
+
 function login_(payload) {
   const idAnggota = String(payload.idAnggota || '').trim().toUpperCase();
   const password = String(payload.password || '');
@@ -77,7 +90,7 @@ function login_(payload) {
     return { ok: false, error: 'Akun ' + status + '. Hubungi admin.' };
   }
 
-  if (password !== storedPw) {
+  if (!matchesAccountPassword_(password, storedPw)) {
     logAudit_(idAnggota, 'LOGIN_FAILED', 'wrong_password', null);
     return { ok: false, error: 'Password salah' };
   }

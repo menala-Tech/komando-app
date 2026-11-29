@@ -28,6 +28,9 @@ const ACTION_ROUTES = {
   'flushConfigCache': flushConfigCache_,
   'getPeraturan': getPeraturan_,
   'getAcaraAktif': getAcaraAktif_,
+  'mintaPengurus': mintaPengurus_,
+  'listAntreanPengurus': listAntreanPengurus_,
+  'reviewPengurus': reviewPengurus_,
 
   // Admin
   'listAntrean': listAntrean_,
@@ -75,7 +78,7 @@ function kunciSpreadsheetAction_(payload, sessionToken) {
   return { ok: true, data: out };
 }
 
-const _BUILD_SIG = 'MYBUILD-29NOV-V5-NO-COLS';
+const _BUILD_SIG = 'MYBUILD-29NOV-V8-DAFTAR-PENGURUS';
 
 function doPost(e) {
   try {
