@@ -20,6 +20,8 @@ export default function KartuPage() {
   const { profil, fotoProfil, showSample } = useAnggota();
   const isBike = profil.jenis === "Bike";
   const active = profil.status.trim().toUpperCase() === "AKTIF";
+  const namaAnggota = profil.nama.toLocaleLowerCase("id-ID")
+    .replace(/(^|[^\p{L}\p{M}])\p{L}/gu, (awal) => awal.toLocaleUpperCase("id-ID"));
 
   return (
     <section className="kc-page kc-card-page">
@@ -48,7 +50,7 @@ export default function KartuPage() {
           </div>
           <div className="kc-id-copy">
             <p className="kc-kicker">Nama anggota</p>
-            <h2>{profil.nama}</h2>
+            <h2>{namaAnggota}</h2>
             {profil.jabatan && <p className="kc-id-jabatan">{profil.jabatan}</p>}
             <dl className="kc-id-data">
               <div><dt>ID Anggota</dt><dd>{profil.id}</dd></div>
