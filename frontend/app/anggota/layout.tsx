@@ -13,6 +13,7 @@ import {
   type StatusIuran,
 } from "@/lib/gas";
 import { formatRupiah } from "@/lib/utils";
+import { isSatgas } from "@/lib/jabatan-pengurus";
 import { getFotoProfilLocal, setFotoProfilLocal, clearFotoProfilLocal } from "@/lib/foto-profil";
 
 import "./liquid-glass.css";
@@ -202,6 +203,8 @@ export default function AnggotaLayout({ children }: { children: React.ReactNode 
   }
 
   const isBike = profil.jenis === "Bike";
+  const satgas = isSatgas(profil.jabatan);
+  const logo = satgas ? "satgas-komando" : isBike ? "komando-r2" : "komando-r4";
   const showPopup =
     iuran?.perluReminder && !popupDismissed && pathname !== "/anggota/bayar";
 
@@ -237,8 +240,8 @@ export default function AnggotaLayout({ children }: { children: React.ReactNode 
         <header className="komando-appbar">
           <div className="komando-appbar-brand">
             <Image
-              src={isBike ? "/images/komando-login/komando-r2.png" : "/images/komando-login/komando-r4.png"}
-              alt={isBike ? "Komando R2" : "Komando R4"}
+              src={`/images/komando-login/${logo}.png`}
+              alt={satgas ? "Satgas Komando" : isBike ? "Komando R2" : "Komando R4"}
               width={72}
               height={72}
               className="kc-appbar-logo"

@@ -101,9 +101,9 @@ export default function BayarPage() {
           <label style={{ display: "grid", gap: 4, fontSize: 12 }}>
             <span className="kp-label">Bulan</span>
             <select
+              className="kc-field-lens"
               value={bulan}
               onChange={(e) => setBulan(Number(e.target.value))}
-              style={{ padding: 10, borderRadius: 10, background: "var(--surface)", color: "var(--fg)", border: "1px solid var(--border)" }}
             >
               {["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"].map(
                 (m, i) => <option key={i} value={i}>{m}</option>,
@@ -121,9 +121,9 @@ export default function BayarPage() {
           <label style={{ display: "grid", gap: 4, fontSize: 12 }}>
             <span className="kp-label">Nominal (Rp)</span>
             <input
+              className="kc-field-lens" data-tone="silver"
               type="number" value={nominal} min={1}
               onChange={(e) => setNominal(Number(e.target.value))}
-              style={{ padding: 10, borderRadius: 10, background: "var(--surface)", color: "var(--fg)", border: "1px solid var(--border)" }}
             />
           </label>
           <label style={{ display: "grid", gap: 4, fontSize: 12 }}>

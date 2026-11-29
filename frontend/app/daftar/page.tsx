@@ -3,7 +3,8 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import Image from "next/image";
+import { Eye, EyeOff } from "lucide-react";
+import KomandoSharedLogos from "../KomandoSharedLogos";
 import {
   cekTokenDaftar,
   daftar,
@@ -82,10 +83,6 @@ function DaftarInner() {
       setErr("Password minimal 8 karakter");
       return;
     }
-    if (!fotoKtp) {
-      setErr("Foto KTP wajib diunggah");
-      return;
-    }
     if (!fotoSelfie) {
       setErr("Foto Selfie wajib diunggah");
       return;
@@ -98,7 +95,7 @@ function DaftarInner() {
       tglLahir: tglLahir.trim(),
       plat: plat.trim().toUpperCase(),
       password,
-      fotoKtpDataUrl: fotoKtp,
+      fotoKtpDataUrl: fotoKtp ?? undefined,
       fotoSelfieDataUrl: fotoSelfie,
     });
     setBusy(false);
@@ -150,14 +147,10 @@ function DaftarInner() {
   return (
     <main className="kc-shell">
       <section className="kc-page kc-access-page">
-        <Image
-          src="/logo-bersama.jpg"
-          alt="Komando Batam"
-          width={400}
-          height={120}
-          className="kc-access-banner"
-          priority
-        />
+        <div className="kc-co-brand kc-role-brand">
+          <div className="kc-wordmark">KOMANDO</div>
+          <KomandoSharedLogos compact />
+        </div>
         <header className="kc-page-head">
           <p className="kc-kicker">Pendaftaran anggota</p>
           <h1>Lengkapi Data Anda</h1>
@@ -214,35 +207,13 @@ function DaftarInner() {
                 placeholder="BP 1234 XY"
               />
             </label>
-            <label>
-              <span>Password baru (min 8 karakter)</span>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                minLength={8}
-                maxLength={64}
-                required
-                autoComplete="new-password"
-              />
-            </label>
-            <label>
-              <span>Konfirmasi password</span>
-              <input
-                type="password"
-                value={password2}
-                onChange={(e) => setPassword2(e.target.value)}
-                minLength={8}
-                maxLength={64}
-                required
-                autoComplete="new-password"
-              />
-            </label>
+            <PasswordField id="daftar-password" label="Password baru (min 8 karakter)" value={password} onChange={setPassword} />
+            <PasswordField id="daftar-confirm" label="Konfirmasi password" value={password2} onChange={setPassword2} />
           </div>
 
           <div className="kc-foto-pair">
             <FotoPicker
-              label="Foto KTP"
+              label="Foto KTP (opsional)"
               hint="PNG/JPEG, max 5 MB"
               preview={fotoKtp}
               onPick={() => ktpRef.current?.click()}
@@ -251,7 +222,7 @@ function DaftarInner() {
             />
             <FotoPicker
               label="Foto Selfie"
-              hint="Pegang KTP, wajah jelas"
+              hint="Wajah terlihat jelas"
               preview={fotoSelfie}
               onPick={() => selfieRef.current?.click()}
               inputRef={selfieRef}
@@ -279,12 +250,32 @@ function DaftarInner() {
             </Link>
           </div>
           <p className="kc-hint">
-            Data NIK, KTP, dan selfie disimpan privat di Drive Komando — hanya
-            admin yang dapat mengakses untuk verifikasi.
+            Gunakan password khusus Komando. Password tersimpan sebagai teks
+            di spreadsheet KOMANDO_MASTER yang dapat dibaca lewat tautan.
           </p>
         </form>
       </section>
     </main>
+  );
+}
+
+function PasswordField({ id, label, value, onChange }: {
+  id: string; label: string; value: string; onChange: (value: string) => void;
+}) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="kc-password-field">
+      <label htmlFor={id}>{label}</label>
+      <div>
+        <input id={id} type={visible ? "text" : "password"} value={value}
+          onChange={(event) => onChange(event.target.value)} minLength={8} maxLength={64}
+          autoComplete="new-password" required />
+        <button type="button" aria-label={`${visible ? "Sembunyikan" : "Lihat"} ${label.toLowerCase()}`}
+          aria-controls={id} onClick={() => setVisible(!visible)}>
+          {visible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+        </button>
+      </div>
+    </div>
   );
 }
 

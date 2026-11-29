@@ -1,13 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Space_Grotesk, Inter, JetBrains_Mono } from "next/font/google";
+import { Tomorrow, Space_Grotesk, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import "./komando-ui.css";
-import "./emboss.css";
 import "./light.css";
+import "./light-controls.css";
 
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
+  display: "swap",
+});
+
+const tomorrow = Tomorrow({
+  variable: "--font-komando-display",
+  subsets: ["latin"],
+  weight: "900",
+  style: "italic",
   display: "swap",
 });
 
@@ -41,17 +49,14 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F6F1E6" },
-    { media: "(prefers-color-scheme: dark)", color: "#0A0507" },
-  ],
+  themeColor: "#f4f8ff",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="id"
-      className={`${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} antialiased`}
+      className={`${inter.variable} ${tomorrow.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} antialiased`}
     >
       <body>{children}</body>
     </html>

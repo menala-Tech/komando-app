@@ -1,13 +1,23 @@
 "use client";
 
 import Image from "next/image";
+import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { UserRound, ScanLine } from "lucide-react";
 import { useAnggota } from "../layout";
 import KomandoSharedLogos from "../../KomandoSharedLogos";
 
+function FotoKartu({ src }: { src: string | null }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) {
+    return <div className="kc-id-empty"><UserRound aria-hidden="true" /><small>Tanpa foto</small></div>;
+  }
+
+  return <Image src={src} alt="Foto anggota" fill sizes="113px" unoptimized onError={() => setFailed(true)} />;
+}
+
 export default function KartuPage() {
-  const { profil, showSample } = useAnggota();
+  const { profil, fotoProfil, showSample } = useAnggota();
   const isBike = profil.jenis === "Bike";
   const active = profil.status.trim().toUpperCase() === "AKTIF";
 
@@ -34,9 +44,7 @@ export default function KartuPage() {
           <div className="kc-id-photo">
             {showSample ? (
               <Image className="kc-id-demo-photo" src="/images/demo-foto-anggota-pexels.jpg" alt="Potret stok untuk contoh tampilan" fill sizes="113px" unoptimized />
-            ) : profil.fotoSelfie_URL ? (
-              <Image src={profil.fotoSelfie_URL} alt="Foto anggota" fill sizes="96px" />
-            ) : <div className="kc-id-empty"><UserRound aria-hidden="true" /><small>Tanpa foto</small></div>}
+            ) : <FotoKartu key={fotoProfil} src={fotoProfil} />}
           </div>
           <div className="kc-id-copy">
             <p className="kc-kicker">Nama anggota</p>
