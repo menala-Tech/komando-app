@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import KomandoSharedLogos from "../KomandoSharedLogos";
 import KeuanganKetua from "./KeuanganKetua";
+import ReviewPengurus from "../ReviewPengurus";
 import {
   callGas,
   getAcaraAktif,
@@ -18,7 +19,7 @@ import {
 } from "@/lib/gas";
 
 type AntreanRow = { requestId: string; nama: string; wa: string; jenis: string; status?: string };
-type Tab = "calon" | "acara" | "peraturan" | "keuangan";
+type Tab = "calon" | "acara" | "peraturan" | "keuangan" | "pengurus";
 
 function asDateInput(value?: string) {
   if (!value) return "";
@@ -208,7 +209,7 @@ export default function KetuaPage() {
         </header>
 
         <div className="ketua-tabs" role="tablist" aria-label="Menu Ketua">
-          {([ ["calon", "Calon"], ["acara", "Acara"], ["peraturan", "Peraturan"], ["keuangan", "Keuangan"] ] as const).map(([key, label]) => (
+          {([ ["calon", "Calon"], ["acara", "Acara"], ["peraturan", "Peraturan"], ["keuangan", "Keuangan"], ["pengurus", "Pengurus"] ] as const).map(([key, label]) => (
             <button key={key} type="button" role="tab" aria-selected={tab === key} className="kc-role-button" onClick={() => { setTab(key); setNotice(null); }}>{label}</button>
           ))}
         </div>
@@ -265,6 +266,7 @@ export default function KetuaPage() {
         </section>}
 
         {tab === "keuangan" && <KeuanganKetua token={session.token} />}
+        {tab === "pengurus" && <ReviewPengurus token={session.token} />}
 
         <div className="kc-actions ketua-footer"><button type="button" onClick={() => session && void refresh(session.token)} className="kc-role-button" disabled={busy !== null}>Muat ulang</button><button type="button" onClick={logout} className="kc-role-button">Keluar</button></div>
       </section>

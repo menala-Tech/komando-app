@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { UserRound } from "lucide-react";
 import { useAnggota } from "../layout";
 import {
@@ -180,6 +181,7 @@ export default function ProfilPage() {
           </Section>
 
           <Section title="Lainnya">
+            <Link href="/anggota/pengurus" className="kg-control">Ruang Pengurus</Link>
             <button
               type="button"
               onClick={logout}

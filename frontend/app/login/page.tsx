@@ -52,7 +52,10 @@ export default function LoginPage() {
       }
       if (r.data.role === "admin") router.push("/admin");
       else if (r.data.role === "ketua") router.push("/ketua");
-      else router.push("/anggota");
+      else {
+        const tujuan = new URLSearchParams(window.location.search).get("tujuan");
+        router.push(tujuan === "pengurus" ? "/anggota/pengurus" : "/anggota");
+      }
     } catch (e) {
       setErr(String(e instanceof Error ? e.message : e));
       setLoading(false);

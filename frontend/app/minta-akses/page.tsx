@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import KomandoSharedLogos from "../KomandoSharedLogos";
 import { getConfig, mintaAkses, type Config } from "@/lib/gas";
 
 import "../daftar/form.css";
@@ -22,7 +22,8 @@ export default function MintaAksesPage() {
     });
   }, []);
 
-  const noAdmin = config?.noAdminUtama || "";
+  const configuredAdmin = String(config?.noAdminUtama ?? "").trim();
+  const noAdmin = /^62\d{8,13}$/.test(configuredAdmin) ? configuredAdmin : "";
   const waText = encodeURIComponent(
     `Halo Admin KOMANDO,\n\nSaya ${nama || "_____"} baru saja mengirim permintaan daftar via PWA (${jenis === "Bike" ? "R2" : "R4"}).\nMohon bantu review.\n\nTerima kasih 🙏`,
   );
@@ -58,14 +59,7 @@ export default function MintaAksesPage() {
   return (
     <main className="kc-shell">
       <section className="kc-page kc-access-page">
-        <Image
-          src="/logo-bersama.jpg"
-          alt="Komando Batam"
-          width={400}
-          height={120}
-          className="kc-access-banner"
-          priority
-        />
+        <KomandoSharedLogos />
         <header className="kc-page-head">
           <p className="kc-kicker">Pendaftaran anggota</p>
           <h1>Minta Akses</h1>

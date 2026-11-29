@@ -40,6 +40,27 @@
   outline-offset: 1px;
 }
 
+.kc-password-field > div { position: relative; }
+.kc-password-field label {
+  margin-bottom: 4px;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+.kc-form .kc-password-field input { padding-inline-end: 50px; }
+.kc-password-field button {
+  position: absolute;
+  inset-inline-end: 3px;
+  inset-block: 0;
+  width: 44px;
+  display: grid;
+  place-items: center;
+  color: inherit;
+  border-radius: 8px;
+}
+.kc-password-field button svg { width: 20px; height: 20px; }
+.kc-password-field button:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+
 .kc-radiogroup {
   border: 1px solid var(--border);
   border-radius: 10px;
