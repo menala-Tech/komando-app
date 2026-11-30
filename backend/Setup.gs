@@ -32,12 +32,12 @@ const SHEET_SCHEMAS = {
     widths: [110, 180, 160, 130, 220, 100, 100, 220, 220, 120, 90, 100, 220]
   },
   'Iuran_Bike': {
-    headers: ['ID', 'Nama', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des', 'TotalLunas'],
-    widths: [110, 180, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 110]
+    headers: ['ID', 'Nama', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'],
+    widths: [110, 180, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50]
   },
   'Iuran_Car': {
-    headers: ['ID', 'Nama', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des', 'TotalLunas'],
-    widths: [110, 180, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 110]
+    headers: ['ID', 'Nama', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'],
+    widths: [110, 180, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50]
   },
   'Bukti': {
     headers: ['Timestamp', 'ID', 'Nama', 'Jenis', 'Bulan', 'Nominal', 'Bukti_URL', 'Status', 'VerifiedBy', 'VerifiedAt', 'Catatan', 'BuktiID'],
@@ -189,6 +189,38 @@ function setupAll() {
   setupTriggers(); console.log('✓ setupTriggers');
   console.log('--- SETUP SELESAI ---');
   console.log('Next: Deploy as Web App → paste URL ke tab Config.gasWebAppUrl');
+}
+
+/**
+ * Hapus kolom TotalLunas dari tab Iuran_Bike dan Iuran_Car.
+ * Kolom lama ini tidak pernah diisi oleh backend (PWA menghitung sendiri
+ * dari checkbox). Keputusan Owner 30 Nov 2026: buang supaya schema bersih.
+ *
+ * Jalankan 1x dari editor GAS; butuh akses Drive Terbatas + konfirmasi.
+ * Hanya menghapus kolom bila header di posisi terakhir cocok "TotalLunas".
+ */
+function removeTotalLunasColumn_() {
+  const ui = SpreadsheetApp.getUi();
+  const file = DriveApp.getFileById(SPREADSHEET_ID);
+  if (file.getSharingAccess() !== DriveApp.Access.PRIVATE) {
+    throw new Error('Pembersihan kolom memerlukan akses Drive Terbatas.');
+  }
+  if (ui.alert('Hapus kolom TotalLunas?',
+      'Dua tab Iuran_Bike dan Iuran_Car akan kehilangan kolom terakhir TotalLunas. ' +
+      'Kolom ini kosong dan tidak ditulis oleh backend. Lanjut?',
+      ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
+  const ss = getSS_();
+  withLock_(function () {
+    ['Iuran_Bike', 'Iuran_Car'].forEach(function (name) {
+      const sh = ss.getSheetByName(name);
+      if (!sh) return;
+      const lastCol = sh.getLastColumn();
+      const header = String(sh.getRange(1, lastCol).getDisplayValue() || '').trim().toLowerCase();
+      if (header !== 'totallunas') throw new Error(name + ': kolom terakhir bukan TotalLunas, dibatalkan.');
+      sh.deleteColumn(lastCol);
+    });
+  });
+  ui.alert('Kolom TotalLunas dihapus dari Iuran_Bike dan Iuran_Car.');
 }
 
 /**

@@ -65,10 +65,10 @@ const schemas = {
   Anggota_Car: { headers: memberHeaders },
   Peraturan: { headers: ["No", "Judul", "Isi", "UpdatedAt", "UpdatedBy"] },
   Bukti: { headers: ["Timestamp", "ID", "Nama", "Jenis", "Bulan", "Nominal", "Bukti_URL", "Status", "VerifiedBy", "VerifiedAt", "Catatan", "BuktiID"] },
-  Iuran_Bike: { headers: ["ID", "Nama", ...monthHeaders, "TotalLunas"] },
-  Iuran_Car: { headers: ["ID", "Nama", ...monthHeaders, "TotalLunas"] },
+  Iuran_Bike: { headers: ["ID", "Nama", ...monthHeaders] },
+  Iuran_Car: { headers: ["ID", "Nama", ...monthHeaders] },
 };
-const mkIuran = id => [1, id, "Test", ...monthHeaders.map(() => false), 0];
+const mkIuran = id => [1, id, "Test", ...monthHeaders.map(() => false)];
 const buktiRow = (no, id, jenis, bulan, buktiId) => [no, new Date("2026-11-01T00:00:00Z"), id, "Test", jenis, bulan, 50000, "https://drive.google.com/file/d/test/view", "PENDING", "", "", "", buktiId];
 const sheets = new Map([
   ["Config", new MockSheet("Config", [
@@ -261,8 +261,8 @@ assert.equal(context.getJabatanPengurus_(signupId), "Satgas");
 assert.equal(context.reviewPengurus_({ idAnggota: signupId, action: "approve" }, "fixture").ok, false);
 assert.equal(context.login_({ idAnggota: signupId, password: signupPassword }).data.role, "anggota");
 
-// Invariant TotalLunas: tidak ada writer aktif; nilai tetap 0 meski November DIVERIFIKASI.
-// cekStatusIuran_ menghitung lunas dari checkbox, bukan dari kolom ini.
-assert.equal(sheets.get("Iuran_Bike").value(2, 16), 0, "TotalLunas Bike tidak diupdate backend (kolom mati)");
-assert.equal(sheets.get("Iuran_Car").value(2, 16), 0, "TotalLunas Car tidak diupdate backend (kolom mati)");
-console.log("PASS: skema No, iuran Bike/Car, daftar tanpa KTP, password sesuai input, token sekali pakai, review Pengurus tanpa perubahan role, dan TotalLunas sebagai kolom mati.");
+// Keputusan Owner 30 Nov 2026: kolom TotalLunas dihapus dari schema.
+// Pastikan baris iuran tidak lagi menyisakan kolom kelebihan di belakang Des.
+assert.equal(sheets.get("Iuran_Bike").getLastColumn(), 15, "Iuran_Bike: No + ID + Nama + 12 bulan");
+assert.equal(sheets.get("Iuran_Car").getLastColumn(), 15, "Iuran_Car: No + ID + Nama + 12 bulan");
+console.log("PASS: skema No, iuran Bike/Car, daftar tanpa KTP, password sesuai input, token sekali pakai, review Pengurus tanpa perubahan role, dan schema iuran tanpa TotalLunas.");

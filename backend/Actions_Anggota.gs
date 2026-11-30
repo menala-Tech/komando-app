@@ -172,7 +172,6 @@ function daftar_(payload) {
       const iuranSh = getSheet_(iuranTab);
       const row = [idAnggota, nama];
       for (var m = 0; m < 12; m++) row.push(false);
-      row.push(0);
       iuranSh.appendRow(row);
     } catch (e) { /* tab mungkin belum tersedia di env test */ }
 

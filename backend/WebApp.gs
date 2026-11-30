@@ -78,7 +78,7 @@ function kunciSpreadsheetAction_(payload, sessionToken) {
   return { ok: true, data: out };
 }
 
-const _BUILD_SIG = 'MYBUILD-29NOV-V8-DAFTAR-PENGURUS';
+const _BUILD_SIG = 'MYBUILD-30NOV-V9-TANPA-TOTALLUNAS';
 
 function doPost(e) {
   try {
