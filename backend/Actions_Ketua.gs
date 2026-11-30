@@ -53,7 +53,8 @@ function listAnggotaRajin_(payload, sessionToken) {
       bulanRange.forEach(function (b) {
         // Grid hanya memuat status tahun berjalan; bulan di tahun lalu tidak dihitung.
         if (b.tahun !== tahunIni) return;
-        if (grid[idxI][monthCols[b.bulan] - 1] === true) lunas++;
+        const cell = grid[idxI][monthCols[b.bulan] - 1];
+        if (Number(cell || 0) > 0 || cell === true) lunas++;
       });
       out.push({
         idAnggota: id,

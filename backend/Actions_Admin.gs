@@ -156,7 +156,10 @@ function verifyBukti_(payload, sessionToken) {
           let bulanCol;
           try { bulanCol = getBulanCol_(iuranSh, bIdx); }
           catch (err) { return { ok: false, error: 'Kolom iuran tidak siap; bukti tetap PENDING' }; }
-          iuranSh.getRange(idx + 2, bulanCol).setValue(true);
+          // Nominal iuran = nominal bukti (vals[i][5]) agar sheet mencerminkan
+          // jumlah uang yang benar-benar diverifikasi, bukan sekadar TRUE.
+          const nominalBukti = Number(vals[i][5] || getConfigValue_('nominalIuranFlat') || 50000);
+          iuranSh.getRange(idx + 2, bulanCol).setValue(nominalBukti);
         }
 
         sh.getRange(row, 8).setValue(newStatus);
@@ -225,7 +228,7 @@ function getListBelumBayar_(payload, sessionToken) {
       const ids = shI.getRange(2, 1, lastI - 1, 1).getValues().flat();
       const col = shI.getRange(2, getBulanCol_(shI, bulan), lastI - 1, 1).getValues().flat();
       for (var i = 0; i < ids.length; i++) {
-        lunasMap[String(ids[i]).toUpperCase()] = col[i] === true;
+        lunasMap[String(ids[i]).toUpperCase()] = Number(col[i] || 0) > 0 || col[i] === true;
       }
     }
 

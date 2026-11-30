@@ -171,8 +171,18 @@ function daftar_(payload) {
     try {
       const iuranSh = getSheet_(iuranTab);
       const row = [idAnggota, nama];
-      for (var m = 0; m < 12; m++) row.push(false);
+      for (var m = 0; m < 12; m++) row.push(0);
+      row.push(0); // TotalLunas; formula di-set setelah append.
       iuranSh.appendRow(row);
+      // TotalLunas = SUM(Jan:Des) selalu sinkron; A1 notation tahan terhadap
+      // kolom No fisik di depan karena logicalSheet_ sudah menggeser offset.
+      try {
+        const newRow = iuranSh.getLastRow();
+        const janA = iuranSh.getRange(newRow, 3).getA1Notation().replace(/\d+/, '');
+        const desA = iuranSh.getRange(newRow, 14).getA1Notation().replace(/\d+/, '');
+        iuranSh.getRange(newRow, 15).setFormula('=IFERROR(SUM(' + janA + newRow + ':' + desA + newRow + '),0)');
+        iuranSh.getRange(newRow, 3, 1, 13).setNumberFormat('#,##0');
+      } catch (_) { /* best-effort; nilai numerik tetap valid */ }
     } catch (e) { /* tab mungkin belum tersedia di env test */ }
 
     // Tandai Antrean selesai (status DAFTAR_SELESAI, hapus token supaya tidak bisa dipakai lagi)
@@ -458,12 +468,17 @@ function cekStatusIuran_(payload, sessionToken) {
   for (let i = 0; i < 12; i++) {
     const monthCol = getBulanCol_(sh, i);
     const val = iuranRow ? iuranRow[monthCol - 1] : null;
-    const paid = val === true || String(val).toUpperCase() === 'TRUE';
+    // Pasca-migrasi 30 Nov 2026 sel bulan berisi nominal (rupiah).
+    // Nilai legacy TRUE/FALSE tetap dibaca sebagai paid/unpaid agar
+    // periode transisi tidak membuat anggota kehilangan status lunas.
+    const nominalBulan = Number(val || 0);
+    const paid = nominalBulan > 0 || val === true || String(val).toUpperCase() === 'TRUE';
     months.push({
       bulan: BULAN_ID_SHORT[i],
       bulanFull: BULAN_ID[i],
       index: i,
       paid,
+      nominal: nominalBulan,
       current: i === currentMonth,
       future: i > currentMonth
     });
@@ -471,6 +486,7 @@ function cekStatusIuran_(payload, sessionToken) {
 
   const nominalIuran = Number(getConfigValue_('nominalIuranFlat') || 50000);
   const bulanLunas = months.filter((m) => m.paid).length;
+  const totalLunasReal = months.reduce((sum, m) => sum + m.nominal, 0);
   const perluReminder = !months[currentMonth].paid;
   const config = getConfigAll_();
   const popupTemplate = (config.templatePopupBelumBayar || '')
@@ -488,7 +504,9 @@ function cekStatusIuran_(payload, sessionToken) {
       months,
       bulanLunas,
       nominalIuran,
-      totalLunas: bulanLunas * nominalIuran,
+      // totalLunas = jumlah nominal sel bulan yang diisi (post-migrasi); fallback
+      // ke bulanLunas*nominal untuk baris lama yang belum dimigrasi (masih TRUE).
+      totalLunas: totalLunasReal > 0 ? totalLunasReal : bulanLunas * nominalIuran,
       popupTemplate
     }
   };

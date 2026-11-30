@@ -32,12 +32,12 @@ const SHEET_SCHEMAS = {
     widths: [110, 180, 160, 130, 220, 100, 100, 220, 220, 120, 90, 100, 220]
   },
   'Iuran_Bike': {
-    headers: ['ID', 'Nama', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'],
-    widths: [110, 180, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50]
+    headers: ['ID', 'Nama', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des', 'TotalLunas'],
+    widths: [110, 180, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 110]
   },
   'Iuran_Car': {
-    headers: ['ID', 'Nama', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'],
-    widths: [110, 180, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50]
+    headers: ['ID', 'Nama', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des', 'TotalLunas'],
+    widths: [110, 180, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 110]
   },
   'Bukti': {
     headers: ['Timestamp', 'ID', 'Nama', 'Jenis', 'Bulan', 'Nominal', 'Bukti_URL', 'Status', 'VerifiedBy', 'VerifiedAt', 'Catatan', 'BuktiID'],
@@ -192,35 +192,77 @@ function setupAll() {
 }
 
 /**
- * Hapus kolom TotalLunas dari tab Iuran_Bike dan Iuran_Car.
- * Kolom lama ini tidak pernah diisi oleh backend (PWA menghitung sendiri
- * dari checkbox). Keputusan Owner 30 Nov 2026: buang supaya schema bersih.
- *
- * Jalankan 1x dari editor GAS; butuh akses Drive Terbatas + konfirmasi.
- * Hanya menghapus kolom bila header di posisi terakhir cocok "TotalLunas".
+ * Migrasi 1x: konversi tab Iuran_Bike/Iuran_Car dari checkbox TRUE/FALSE
+ * ke nominal rupiah per bulan, dan pasang formula TotalLunas =SUM(Jan:Des)
+ * di kolom O (fisik P dengan kolom No). Nominal bulan yang sebelumnya TRUE
+ * diisi `nominalIuranFlat` dari Config. Fail-closed: butuh akses Drive
+ * Terbatas + konfirmasi UI; membaca schema header dulu sebelum menulis.
  */
-function removeTotalLunasColumn_() {
-  const ui = SpreadsheetApp.getUi();
-  const file = DriveApp.getFileById(SPREADSHEET_ID);
-  if (file.getSharingAccess() !== DriveApp.Access.PRIVATE) {
-    throw new Error('Pembersihan kolom memerlukan akses Drive Terbatas.');
-  }
-  if (ui.alert('Hapus kolom TotalLunas?',
-      'Dua tab Iuran_Bike dan Iuran_Car akan kehilangan kolom terakhir TotalLunas. ' +
-      'Kolom ini kosong dan tidak ditulis oleh backend. Lanjut?',
-      ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
+/**
+ * Core migrasi (tanpa UI). Boleh dipanggil dari editor atau clasp run.
+ * Idempoten: nilai numerik sudah > 0 tidak diubah; checkbox TRUE/FALSE
+ * dikonversi jadi nominal/0; TotalLunas selalu di-set ulang jadi formula
+ * SUM. Return ringkasan baris & subtotal yang disentuh.
+ */
+function migrasiIuranKeNominalCore_() {
+  const nominal = Number(getConfigValue_('nominalIuranFlat') || 50000);
   const ss = getSS_();
+  const ringkasan = { nominalDipakai: nominal, tabs: [] };
   withLock_(function () {
     ['Iuran_Bike', 'Iuran_Car'].forEach(function (name) {
       const sh = ss.getSheetByName(name);
-      if (!sh) return;
-      const lastCol = sh.getLastColumn();
-      const header = String(sh.getRange(1, lastCol).getDisplayValue() || '').trim().toLowerCase();
-      if (header !== 'totallunas') throw new Error(name + ': kolom terakhir bukan TotalLunas, dibatalkan.');
-      sh.deleteColumn(lastCol);
+      if (!sh) throw new Error('Tab tidak ditemukan: ' + name);
+      const lastRow = sh.getLastRow();
+      if (lastRow < 2) { ringkasan.tabs.push({ name: name, baris: 0 }); return; }
+      const hasNo = hasNumberColumn_(sh);
+      const offset = hasNo ? 1 : 0;
+      const janCol = 3 + offset;
+      const totalCol = 15 + offset;
+      const headerTotal = String(sh.getRange(1, totalCol).getDisplayValue() || '').trim().toLowerCase();
+      if (headerTotal !== 'totallunas') throw new Error(name + ': kolom TotalLunas tidak di posisi ke-' + totalCol);
+      const grid = sh.getRange(2, janCol, lastRow - 1, 12).getValues();
+      var trueCount = 0, nonZeroCount = 0;
+      const converted = grid.map(function (row) {
+        return row.map(function (v) {
+          if (v === true || String(v).toUpperCase() === 'TRUE') { trueCount++; return nominal; }
+          if (v === false || v === '' || v == null || String(v).toUpperCase() === 'FALSE') return 0;
+          var n = Number(v);
+          if (isFinite(n) && n > 0) { nonZeroCount++; return n; }
+          return 0;
+        });
+      });
+      sh.getRange(2, janCol, lastRow - 1, 12).setValues(converted);
+      sh.getRange(2, janCol, lastRow - 1, 12).setNumberFormat('#,##0');
+      const janA1 = sh.getRange(2, janCol).getA1Notation().replace(/\d+/, '');
+      const desA1 = sh.getRange(2, janCol + 11).getA1Notation().replace(/\d+/, '');
+      const formulas = [];
+      for (var r = 2; r <= lastRow; r++) {
+        formulas.push(['=IFERROR(SUM(' + janA1 + r + ':' + desA1 + r + '),0)']);
+      }
+      sh.getRange(2, totalCol, lastRow - 1, 1).setFormulas(formulas);
+      sh.getRange(2, totalCol, lastRow - 1, 1).setNumberFormat('#,##0');
+      ringkasan.tabs.push({ name: name, baris: lastRow - 1, trueDiKonversi: trueCount, nominalLama: nonZeroCount });
     });
   });
-  ui.alert('Kolom TotalLunas dihapus dari Iuran_Bike dan Iuran_Car.');
+  return ringkasan;
+}
+
+/**
+ * Migrasi 1x dengan konfirmasi UI (dijalankan dari editor GAS).
+ * Membutuhkan akses Drive Terbatas.
+ */
+function migrasiIuranKeNominal() {
+  const ui = SpreadsheetApp.getUi();
+  const file = DriveApp.getFileById(SPREADSHEET_ID);
+  if (file.getSharingAccess() !== DriveApp.Access.PRIVATE) {
+    throw new Error('Migrasi memerlukan akses Drive Terbatas.');
+  }
+  if (ui.alert('Migrasi iuran ke nominal?',
+      'Checkbox bulan di Iuran_Bike/Iuran_Car diganti nominal (TRUE=nominalIuranFlat, ' +
+      'FALSE/kosong=0). Kolom TotalLunas dipasang formula =SUM(bulan). Lanjut?',
+      ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
+  const ringkasan = migrasiIuranKeNominalCore_();
+  ui.alert('Migrasi selesai.\n' + JSON.stringify(ringkasan, null, 2));
 }
 
 /**

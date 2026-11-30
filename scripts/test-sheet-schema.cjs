@@ -65,10 +65,10 @@ const schemas = {
   Anggota_Car: { headers: memberHeaders },
   Peraturan: { headers: ["No", "Judul", "Isi", "UpdatedAt", "UpdatedBy"] },
   Bukti: { headers: ["Timestamp", "ID", "Nama", "Jenis", "Bulan", "Nominal", "Bukti_URL", "Status", "VerifiedBy", "VerifiedAt", "Catatan", "BuktiID"] },
-  Iuran_Bike: { headers: ["ID", "Nama", ...monthHeaders] },
-  Iuran_Car: { headers: ["ID", "Nama", ...monthHeaders] },
+  Iuran_Bike: { headers: ["ID", "Nama", ...monthHeaders, "TotalLunas"] },
+  Iuran_Car: { headers: ["ID", "Nama", ...monthHeaders, "TotalLunas"] },
 };
-const mkIuran = id => [1, id, "Test", ...monthHeaders.map(() => false)];
+const mkIuran = id => [1, id, "Test", ...monthHeaders.map(() => 0), 0];
 const buktiRow = (no, id, jenis, bulan, buktiId) => [no, new Date("2026-11-01T00:00:00Z"), id, "Test", jenis, bulan, 50000, "https://drive.google.com/file/d/test/view", "PENDING", "", "", "", buktiId];
 const sheets = new Map([
   ["Config", new MockSheet("Config", [
@@ -178,8 +178,8 @@ for (const buktiId of ["B-1", "B-2"]) {
   const result = context.verifyBukti_({ buktiId, action: "APPROVE" }, "session");
   assert.equal(result.ok, true, `valid Bike/Car proof approved: ${JSON.stringify(result)}`);
 }
-assert.equal(sheets.get("Iuran_Bike").value(2, 14), true, "text period routes to Bike November checkbox");
-assert.equal(sheets.get("Iuran_Car").value(2, 14), true, "Date period routes to Car November checkbox");
+assert.equal(sheets.get("Iuran_Bike").value(2, 14), 50000, "text period routes Bike November nominal rupiah");
+assert.equal(sheets.get("Iuran_Car").value(2, 14), 50000, "Date period routes Car November nominal rupiah");
 assert.equal(sheets.get("Bukti").value(2, 9), "DIVERIFIKASI");
 assert.equal(sheets.get("Bukti").value(3, 9), "DIVERIFIKASI");
 const missing = context.verifyBukti_({ buktiId: "B-3", action: "APPROVE" }, "session");
@@ -188,7 +188,7 @@ assert.equal(sheets.get("Bukti").value(4, 9), "PENDING", "failed routing leaves 
 const invalidPeriod = context.verifyBukti_({ buktiId: "B-4", action: "APPROVE" }, "session");
 assert.equal(invalidPeriod.ok, false, "unrecognized period fails closed");
 assert.equal(sheets.get("Bukti").value(5, 9), "PENDING", "invalid period leaves proof pending");
-assert.equal(sheets.get("Iuran_Bike").value(2, 13), false, "invalid period does not tick a month");
+assert.equal(sheets.get("Iuran_Bike").value(2, 13), 0, "invalid period does not tick a month");
 const duplicate = context.verifyBukti_({ buktiId: "B-1", action: "APPROVE" }, "session");
 assert.equal(duplicate.ok, false, "duplicate verification is rejected");
 currentSession = { idAnggota: "K-ANGGOTA", role: "anggota" };
@@ -212,10 +212,10 @@ assert.equal(carDues.data.months[10].paid, true, "dues reads Car November checkb
 const forbiddenArrears = () => context.getListBelumBayar_({ bulan: 10 }, "member-session");
 currentSession = { idAnggota: "K-CAR", role: "anggota" };
 assert.throws(forbiddenArrears, /FORBIDDEN/, "member role cannot read all members' arrears");
-sheets.get("Iuran_Car").put(2, 14, false);
+sheets.get("Iuran_Car").put(2, 14, 0);
 currentSession = { idAnggota: "K-ADMIN", role: "admin" };
 const arrears = context.getListBelumBayar_({ bulan: 10 }, "admin-session");
-assert.deepEqual(JSON.parse(JSON.stringify(arrears.data.rows.map(row => row.idAnggota))), ["K-CAR"], "unpaid list routes by Bike/Car checkboxes");
+assert.deepEqual(JSON.parse(JSON.stringify(arrears.data.rows.map(row => row.idAnggota))), ["K-CAR"], "unpaid list routes by Bike/Car nominal > 0");
 
 const signupId = "K-9912-0042";
 const signupToken = "fixture-signup";
@@ -261,8 +261,9 @@ assert.equal(context.getJabatanPengurus_(signupId), "Satgas");
 assert.equal(context.reviewPengurus_({ idAnggota: signupId, action: "approve" }, "fixture").ok, false);
 assert.equal(context.login_({ idAnggota: signupId, password: signupPassword }).data.role, "anggota");
 
-// Keputusan Owner 30 Nov 2026: kolom TotalLunas dihapus dari schema.
-// Pastikan baris iuran tidak lagi menyisakan kolom kelebihan di belakang Des.
-assert.equal(sheets.get("Iuran_Bike").getLastColumn(), 15, "Iuran_Bike: No + ID + Nama + 12 bulan");
-assert.equal(sheets.get("Iuran_Car").getLastColumn(), 15, "Iuran_Car: No + ID + Nama + 12 bulan");
-console.log("PASS: skema No, iuran Bike/Car, daftar tanpa KTP, password sesuai input, token sekali pakai, review Pengurus tanpa perubahan role, dan schema iuran tanpa TotalLunas.");
+// Keputusan Owner 30 Nov 2026 (revisi): kolom bulan menyimpan nominal
+// rupiah (bukan checkbox) dan TotalLunas = SUM(Jan:Des). Daftar baru
+// menuliskan 12 nol + TotalLunas placeholder.
+assert.equal(sheets.get("Iuran_Bike").getLastColumn(), 16, "Iuran_Bike: No + ID + Nama + 12 bulan + TotalLunas");
+assert.equal(sheets.get("Iuran_Car").getLastColumn(), 16, "Iuran_Car: No + ID + Nama + 12 bulan + TotalLunas");
+console.log("PASS: skema No, iuran nominal rupiah per bulan + TotalLunas, verify menulis nominal bukti, daftar tanpa KTP, password sesuai input, token sekali pakai, review Pengurus tanpa perubahan role.");

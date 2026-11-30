@@ -185,7 +185,7 @@ function rebuildDashboardCache() {
     const sh = getSheet_(tabName);
     if (sh.getLastRow() < 2) return 0;
     const col = sh.getRange(2, getBulanCol_(sh, bulanIdx), sh.getLastRow() - 1, 1).getValues().flat();
-    return col.filter(function (v) { return v === true; }).length;
+    return col.filter(function (v) { return Number(v || 0) > 0 || v === true; }).length;
   }
 
   const bike = statusCount('Anggota_Bike');
