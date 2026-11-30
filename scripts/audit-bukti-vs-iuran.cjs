@@ -23,6 +23,14 @@ if (!gasUrl || !token) {
   process.exit(2);
 }
 
+// Endpoint `getRiwayatAdmin` membaca mundur dari baris terakhir dan clamp
+// limit server ke 2000. Kalau sheet punya >2000 bukti per bulan, panggilan
+// tunggal hanya memperlihatkan yang terbaru dan rekonsiliasi jadi tidak
+// lengkap. Partisi per bulan + flag truncation supaya audit fail-safe.
+const SERVER_LIMIT = 2000;
+const BULAN_ID = ["Januari", "Februari", "Maret", "April", "Mei", "Juni",
+  "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+
 async function callGas(action, payload = {}) {
   const response = await fetch(gasUrl, {
     method: "POST",
@@ -35,49 +43,80 @@ async function callGas(action, payload = {}) {
   return result.data;
 }
 
+async function fetchVerifiedForMonth(bulan, jenis) {
+  const rows = await callGas("getRiwayatAdmin", {
+    tahun, bulan, jenis, status: "DIVERIFIKASI", limit: SERVER_LIMIT,
+  });
+  const data = Array.isArray(rows) ? rows : [];
+  return { rows: data, truncated: data.length >= SERVER_LIMIT };
+}
+
+// Bukti dengan periode rusak tidak akan dikembalikan saat filter tahun
+// diisi (server mengharuskan period valid). Ambil terpisah tanpa filter
+// tahun dan laporkan sebagai periode tidak diketahui.
+async function fetchInvalidPeriodProofs() {
+  const rows = await callGas("getRiwayatAdmin", {
+    status: "DIVERIFIKASI", limit: SERVER_LIMIT,
+  });
+  const data = Array.isArray(rows) ? rows : [];
+  return {
+    rows: data.filter((row) => row.bulan < 0 || row.bulan > 11 || !row.tahun),
+    truncated: data.length >= SERVER_LIMIT,
+  };
+}
+
 async function main() {
-  const verified = await callGas("getRiwayatAdmin", { tahun, status: "DIVERIFIKASI", limit: 5000 });
-  const rows = Array.isArray(verified) ? verified : [];
-  console.log(`Bukti DIVERIFIKASI tahun ${tahun}: ${rows.length}`);
-
-  const perBulan = new Map();
-  for (const row of rows) {
-    if (row.bulan < 0 || row.bulan > 11) continue;
-    const key = `${row.jenis}:${row.bulan}`;
-    if (!perBulan.has(key)) perBulan.set(key, []);
-    perBulan.get(key).push(row);
-  }
-
+  const truncationFlags = [];
   const mismatches = [];
-  for (const [key, bukti] of perBulan) {
-    const [jenis, bulanStr] = key.split(":");
-    const bulan = Number(bulanStr);
-    const data = await callGas("getListBelumBayar", { bulan, jenis });
-    const belumBayarIds = new Set((data.rows || []).map((r) => String(r.idAnggota).toUpperCase()));
-    for (const row of bukti) {
-      const id = String(row.idAnggota).toUpperCase();
-      if (belumBayarIds.has(id)) {
-        mismatches.push({ idAnggota: id, nama: row.nama, jenis, bulan: bulan + 1, tahun,
-          buktiId: row.buktiId, verifiedAt: row.verifiedAt });
+  let totalValid = 0;
+
+  for (let bulan = 0; bulan < 12; bulan++) {
+    for (const jenis of ["Bike", "Car"]) {
+      const { rows, truncated } = await fetchVerifiedForMonth(bulan, jenis);
+      totalValid += rows.length;
+      if (truncated) truncationFlags.push(`${jenis} ${BULAN_ID[bulan]} ${tahun}`);
+      if (!rows.length) continue;
+      const belum = await callGas("getListBelumBayar", { bulan, jenis });
+      const belumIds = new Set((belum.rows || []).map((r) => String(r.idAnggota).toUpperCase()));
+      for (const row of rows) {
+        const id = String(row.idAnggota).toUpperCase();
+        if (belumIds.has(id)) {
+          mismatches.push({ idAnggota: id, nama: row.nama, jenis,
+            bulan: bulan + 1, tahun, buktiId: row.buktiId, verifiedAt: row.verifiedAt });
+        }
       }
     }
   }
 
-  const bulanInvalid = rows.filter((row) => row.bulan < 0 || row.bulan > 11);
-  if (bulanInvalid.length) {
-    console.log(`\n[WARN] ${bulanInvalid.length} bukti DIVERIFIKASI dengan periode invalid (bulan:-1 dst.):`);
-    for (const row of bulanInvalid.slice(0, 20)) {
-      console.log(`  ${row.buktiId} · ${row.idAnggota} · ${row.jenis} · verifiedAt ${row.verifiedAt}`);
-    }
+  const invalid = await fetchInvalidPeriodProofs();
+  console.log(`Bukti DIVERIFIKASI tahun ${tahun} (periode valid): ${totalValid}`);
+  console.log(`Bukti DIVERIFIKASI periode invalid (semua tahun, maks ${SERVER_LIMIT}): ${invalid.rows.length}`);
+
+  if (truncationFlags.length) {
+    console.log(`\n[INCOMPLETE] Server limit ${SERVER_LIMIT} tercapai untuk: ${truncationFlags.join(", ")}.`);
+    console.log("Audit ini TIDAK LENGKAP untuk bulan di atas. Jangan simpulkan 'all clear' pada bulan tersebut.");
+  }
+  if (invalid.truncated) {
+    console.log(`[INCOMPLETE] Fetch bukti periode invalid juga tercapai ${SERVER_LIMIT}; mungkin masih ada lainnya.`);
   }
 
-  if (!mismatches.length) {
-    console.log("\nTidak ada ketidaksesuaian: semua bukti DIVERIFIKASI (bulan valid) tercentang di tab iuran.");
+  if (invalid.rows.length) {
+    console.log(`\n[WARN] ${invalid.rows.length} bukti DIVERIFIKASI dengan periode tidak dikenali:`);
+    for (const row of invalid.rows.slice(0, 30)) {
+      console.log(`  ${row.buktiId} · ${row.idAnggota} · ${row.jenis} · tanggalUpload ${row.tanggalUpload} · verifiedAt ${row.verifiedAt}`);
+    }
+    if (invalid.rows.length > 30) console.log(`  ... (+${invalid.rows.length - 30} lainnya)`);
+  }
+
+  if (!mismatches.length && !truncationFlags.length && !invalid.rows.length) {
+    console.log("\nTidak ada ketidaksesuaian: semua bukti DIVERIFIKASI tercentang di tab iuran dan tidak ada periode rusak.");
     return;
   }
-  console.log(`\n${mismatches.length} ketidaksesuaian (bukti DIVERIFIKASI tetapi checkbox kosong):`);
-  for (const row of mismatches) {
-    console.log(`  ${row.idAnggota} · ${row.nama} · ${row.jenis} · ${row.bulan}/${row.tahun} · ${row.buktiId}`);
+  if (mismatches.length) {
+    console.log(`\n${mismatches.length} ketidaksesuaian (bukti DIVERIFIKASI tetapi checkbox kosong):`);
+    for (const row of mismatches) {
+      console.log(`  ${row.idAnggota} · ${row.nama} · ${row.jenis} · ${row.bulan}/${row.tahun} · ${row.buktiId}`);
+    }
   }
   console.log("\nSkrip ini hanya membaca. Perbaikan centang harus dilakukan Owner via tab Admin.");
 }
