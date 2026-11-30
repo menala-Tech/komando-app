@@ -260,4 +260,9 @@ assert.equal(context.reviewPengurus_({ idAnggota: signupId, action: "approve" },
 assert.equal(context.getJabatanPengurus_(signupId), "Satgas");
 assert.equal(context.reviewPengurus_({ idAnggota: signupId, action: "approve" }, "fixture").ok, false);
 assert.equal(context.login_({ idAnggota: signupId, password: signupPassword }).data.role, "anggota");
-console.log("PASS: skema No, iuran Bike/Car, daftar tanpa KTP, password sesuai input, token sekali pakai, dan review Pengurus tanpa perubahan role.");
+
+// Invariant TotalLunas: tidak ada writer aktif; nilai tetap 0 meski November DIVERIFIKASI.
+// cekStatusIuran_ menghitung lunas dari checkbox, bukan dari kolom ini.
+assert.equal(sheets.get("Iuran_Bike").value(2, 16), 0, "TotalLunas Bike tidak diupdate backend (kolom mati)");
+assert.equal(sheets.get("Iuran_Car").value(2, 16), 0, "TotalLunas Car tidak diupdate backend (kolom mati)");
+console.log("PASS: skema No, iuran Bike/Car, daftar tanpa KTP, password sesuai input, token sekali pakai, review Pengurus tanpa perubahan role, dan TotalLunas sebagai kolom mati.");

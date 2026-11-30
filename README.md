@@ -4,6 +4,29 @@ PWA + GAS backend untuk **Komunitas Andalan Driver Online (Komando) Batam**.
 
 > Tidak Harus Sedarah Untuk Bersaudara — Salam Satu Aspal
 
+## Status pekerjaan · 29 November 2026 WIB
+
+Foto pada **Kartu Anggota** sudah diperbaiki di Production Vercel pada deployment
+`dpl_BP6v7pQyEYC5ijL9Wm4kTAdo6mh9`. Rilis ini dibangun dari sumber produksi
+`d0f29b0` dengan satu perubahan di halaman Kartu, tanpa menggabungkan PR #2.
+
+Deployment `dpl_DLGENBV2s8zuSRzTgRCPm8jDWC12` dan GAS **@30** sudah live.
+Foto KTP opsional, tombol mata, password sesuai input, logo R2/R4/Satgas,
+lima tab Admin, dan pengajuan serta persetujuan Pengurus sudah dirilis.
+Izin dan lokasi KOMANDO_MASTER tetap sesuai arahan Owner. Form Daftar menjelaskan
+bahwa password disimpan sebagai teks di Sheet yang dapat dibaca lewat tautan.
+Perbaikan foto Kartu ikut dipertahankan.
+
+| Bagian | Status terakhir yang telah diperiksa |
+| --- | --- |
+| **KOMANDO_MASTER live** | Tab `Pengurus` sudah memiliki **Link PWA** di kolom E dan opsi **Kasatgas, Wakasatgas, Satgas** pada dropdown Jabatan. Tautan membuka formulir Login yang ada. ID `K-2611-0002` tercatat sebagai Sekretaris di `Pengurus`, tetapi tidak ditemukan di kolom ID kedua tab Anggota saat diperiksa. Jabatan di Sheet tidak memberikan hak Admin atau Ketua. |
+| **Apps Script live** | Menu **KOMANDO HUB** tersedia di script yang terikat ke KOMANDO_MASTER. Web App produksi **@30** (`MYBUILD-29NOV-V8-DAFTAR-PENGURUS`) lulus health check lewat PWA. Pendaftaran memakai password sesuai input. Pembuatan atau penggantian password Pengurus tetap memerlukan akses Drive Terbatas. Bookmarklet memakai draf yang disiapkan manual. |
+| **Akun uji dan Login** | Admin uji tersedia di [staging lokal](http://127.0.0.1:3043/login), dengan ID `K-9912-0001` dan data fiktif. Jalankan ulang dengan `node scripts/staging-admin.cjs`. Login admin dan persetujuan bukti R2 telah diuji di browser. Login anggota lulus simulasi terpisah, tetapi staging ini hanya menyediakan akun admin. |
+| **Iuran** | Screenshot live memperlihatkan `Iuran_Bike` berisi dua baris dan `Iuran_Car` kosong pada bagian yang terlihat. Baris iuran tidak membuat akun login. Temuan bukti November berstatus diverifikasi sementara centang November masih kosong belum direkonsiliasi. `TotalLunas` perlu disepakati sebagai jumlah bulan atau nominal. |
+| **GitHub dan Vercel** | [PR #2](https://github.com/menala-Tech/komando-app/pull/2) masih draft pada commit `aa2ace5` pada pemeriksaan terakhir. Rilis langsung Vercel ini dibangun dari `d0f29b0` ditambah file frontend yang dirilis. Paket rilis belum ada di `main`. |
+
+Pekerjaan berikutnya adalah mengecek toolbar di sesi editor, menguji kedua akun di staging, dan memeriksa eksekusi otomatis `Dashboard_Cache`. Catatan teknis ada di [CLAUDE.md](CLAUDE.md#status-lanjutan-codex--29-november-2026-wib).
+
 ## Quick Start
 
 ### Preview Mockup (lihat desain visual)
@@ -22,7 +45,7 @@ npm run dev -- --port 3042
 ```
 Buka http://localhost:3042/login. Jika server lokal sudah berjalan, jangan jalankan server kedua.
 
-### Backend GAS (nanti)
+### Backend GAS (referensi rilis)
 ```bash
 cd backend
 clasp push          # upload ke project GAS
@@ -46,7 +69,7 @@ Preview: [http://localhost:3042/login](http://localhost:3042/login). Tampilan di
 - `docs/DEPLOY.md` — step-by-step deploy frontend + backend
 - `docs/FLOWS.md` — alur pendaftaran, bayar, broadcast, verifikasi
 
-## Status
+## Checklist awal proyek (catatan historis)
 
 - [x] Mockup visual (v2)
 - [x] Workspace folder struktur

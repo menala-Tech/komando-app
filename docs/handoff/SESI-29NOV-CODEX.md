@@ -1,5 +1,22 @@
 # Handoff Codex — 29 Nov 2026
 
+## Pengurus dan Komando Hub
+
+- Tab Pengurus di KOMANDO_MASTER kini memiliki Link PWA di kolom E. Baris
+  dengan ID dan Jabatan menampilkan tautan ke Login. Dropdown Jabatan memuat
+  opsi lama serta Kasatgas, Wakasatgas, dan Satgas.
+- Tautan membuka formulir Login standar. ID ditampilkan pada label di Sheet.
+  Gunakan password akun anggota yang sudah dimiliki. Jabatan adalah label,
+  sedangkan izin Admin dan Ketua tetap mengikuti Config dan validasi server.
+- Menu KOMANDO HUB tersedia di sumber GAS lokal. Pilih **Buat ulang Link PWA
+  Pengurus** untuk membangun ulang formula dari Config.frontendUrl, atau
+  **Salin bookmarklet WhatsApp Web** untuk mengambil kode bookmark.
+- Bookmarklet menerima draf yang sudah disiapkan. Draf grup bisa disalin,
+  draf individu bisa dibuka di WhatsApp Web. Pengiriman dilakukan manual.
+  Pembentukan draf otomatis dari daftar tunggakan belum terhubung.
+- Form Login diuji dengan respons API tiruan dan akun fiktif. Hasil ini
+  tidak membuktikan penulisan akun atau login pada spreadsheet produksi.
+
 ## Hasil yang diterapkan
 
 - Backend menambahkan lapisan pembacaan kolom yang mengenali `No`/`Nomor` di

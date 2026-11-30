@@ -7,6 +7,25 @@ Aturan workspace ini melengkapi `D:\MENALA\CODEX\Workspace\CLAUDE.md`
 
 ---
 
+## Status lanjutan Codex · 29 November 2026 WIB
+
+Bagian ini memperbarui status Git, GAS, dan akun uji yang dicatat pada handoff 28 November di bawah.
+
+- **Rilis lengkap Vercel dan GAS:** domain produksi menunjuk `dpl_DLGENBV2s8zuSRzTgRCPm8jDWC12` (READY), dan GAS berada di `@30`. Build Vercel lulus. Pemeriksaan HTTP pada `/daftar`, `/admin`, `/ketua`, `/anggota/pengurus`, dan `/anggota/kartu` mengembalikan 200. Pemeriksaan proxy produksi mengembalikan `MYBUILD-29NOV-V8-DAFTAR-PENGURUS`. Pendaftaran dan persetujuan dengan penulisan data nyata belum diuji.
+- **Izin Sheet:** akses publik KOMANDO_MASTER diwarisi dari folder induk. Sesuai arahan terbaru Owner, rilis dilanjutkan dengan izin dan lokasi Sheet saat ini. Form Daftar menjelaskan bahwa password disimpan sebagai teks di spreadsheet yang dapat dibaca lewat tautan. Pengaman lama untuk generator dan ganti password Pengurus tetap berlaku.
+
+- **Rilis foto Kartu Anggota:** Vercel Production diarahkan ke `dpl_BP6v7pQyEYC5ijL9Wm4kTAdo6mh9`. Paket dibuat dari `d0f29b0` dengan perubahan tunggal pada `frontend/app/anggota/kartu/page.tsx`. Kartu memakai foto profil privat dari konteks anggota seperti halaman Profil. Build Vercel, pengecekan proxy GAS dan verifikasi alias produksi lulus. Perubahan ini belum dicatat di branch `main`, sehingga deployment berikutnya perlu membawa perbaikan ini agar tidak kembali ke perilaku lama.
+- **Paket pendaftaran dan Pengurus yang dirilis:** Foto KTP opsional, selfie dan NIK tetap wajib, tombol mata tersedia untuk password dan konfirmasi, dan GAS menulis password persis sesuai input. Pengajuan anggota aktif masuk ke `Antrean_Pengurus`. Admin atau Ketua dapat meninjau tanpa mengubah role login. Tautan `/login?tujuan=pengurus` membuka ruang Pengurus bagi anggota. Jabatan Kasatgas, Wakasatgas, Satgas memakai logo Satgas. Admin memiliki tab Antrean, Verifikasi, Riwayat Bukti, Iuran, dan Pengurus. Simulasi backend dan browser lokal lulus.
+
+- **Sheet live, sudah diverifikasi lewat pembacaan ulang:** `Pengurus!E1:E3` memuat header `Link PWA` dan dua tautan Login. Dropdown `Jabatan` mencakup Kasatgas, Wakasatgas, dan Satgas. `K-2611-0002` hanya ditemukan di `Pengurus`, bukan di kolom ID `Anggota_Bike` atau `Anggota_Car`. Tabel iuran dan tab Pengurus tidak membuat akun. Login memeriksa akun anggota aktif dan role server dari Config.
+- **Riwayat GAS @29:** paket sebelumnya mengubah penyimpanan password Pengurus. Rilis @30 memakai deployment dan URL yang sama.
+- **Penyimpanan password @29:** sesuai keputusan Owner, password baru disimpan sebagai teks di tab Anggota yang sesuai dan, untuk ID Pengurus, disalin ke kolom Password tab Pengurus. Format yang dibuat @28 tetap dikenali saat login. Generator memerlukan pemilik dan anggota aktif. Pembuatan atau penggantian password pengurus memerlukan akses Drive Terbatas. Simulasi sinkronisasi dan penolakan akses publik lulus. Reset password tidak dijalankan di produksi.
+- **Bookmarklet:** [kode lokal](komando-hub-bookmarklet.txt) menerima draf yang sudah disiapkan. Simulasi memeriksa pembukaan draf chat individu dan penolakan input kosong. Draf otomatis dari Config dan daftar tunggakan serta uji pada WhatsApp Web aktual masih tertunda.
+- **Uji yang benar-benar dijalankan:** `node scripts/test-sheet-schema.cjs` lulus, termasuk login fungsi GAS dengan fixture anggota dan admin, password salah, skema `No`, parser teks/Date, dan perutean iuran Bike/Car. `node --check` untuk `KomandoHub.gs` dan `git diff --check` lulus. Form Login lokal diperiksa di 1440 dan 390 px, dengan navigasi `/anggota` setelah respons API tiruan. Belum ada akun uji terpisah yang dibuat di Sheet produksi atau staging. Jangan jalankan `seedTestAnggota()` lama pada produksi karena menyasar ID yang sudah dipakai dan dapat mengubah password serta peran akun tersebut.
+- **Git dan Vercel:** [PR #2](https://github.com/menala-Tech/komando-app/pull/2) masih draft pada `aa2ace5` pada pemeriksaan terakhir. Rilis langsung Vercel dibuat dari `d0f29b0` dengan file frontend yang diizinkan, bukan dari isi PR. File rilis belum masuk `main`. Pertahankan layout Login dan Ketua berdasarkan screenshot Owner.
+- **Penjelasan sebelum rilis:** setiap kali akan push repo atau mengunggah maupun merilis GAS, jelaskan dalam bahasa sederhana apa yang dikirim, apakah hanya memperbarui PR/Preview atau juga versi live, dan dampaknya bagi pengguna serta Sheet. Untuk rilis produksi, sebutkan target dan minta persetujuan Owner sesuai aturan proyek.
+- **Tindak lanjut:** uji menu, reset password, dan dua akun terpisah di staging. Buktikan trigger `Dashboard_Cache` dari riwayat eksekusi dan hasil Sheet. Konfirmasi arti `TotalLunas` serta cocokkan bukti November dengan pembayaran sebelum menyentuh centang produksi. Push GAS dan deployment produksi memerlukan persetujuan eksplisit Pak Bobby.
+
 ## 0. IDENTITAS
 
 - **Nama komunitas:** Komunitas Andalan Driver Online (Komando) Batam
