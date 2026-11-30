@@ -137,7 +137,6 @@ h1, h2, h3, h4 {
   font-family: var(--font-space-grotesk), system-ui, sans-serif;
   font-weight: 700; font-size: 44px;
   color: var(--gold);
-  text-shadow: 0 2px 4px rgba(0,0,0,0.5), 0 0 12px rgba(245,184,61,0.4);
 }
 @keyframes emblem-pulse {
   0%, 100% { opacity: 0.5; transform: scale(1); }

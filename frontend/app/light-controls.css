@@ -1,0 +1,196 @@
+/* Dark neon glass controls on the light PWA canvas. */
+body :is(.kc-shell, .komando-login-bg) {
+  --lens-fill: #071e32;
+  --lens-rim: #97d9fb;
+  --lens-edge: #219fdd;
+  --lens-shadow: #167aae65;
+  --lens-focus: #126288;
+}
+
+body :is(.kc-shell, .komando-login-bg) :where([data-tone="silver"], .kc-motion) {
+  --lens-fill: #1f2735;
+  --lens-rim: #d1d8eb;
+  --lens-edge: #9daed3;
+  --lens-shadow: #54649866;
+}
+
+body :is(.kc-shell, .komando-login-bg) :where([data-tone="pink"], .komando-btn-gold) {
+  --lens-fill: #340c32;
+  --lens-rim: #f7b7e0;
+  --lens-edge: #df7846;
+  --lens-shadow: #ad416d66;
+}
+
+body :is(.kc-shell, .komando-login-bg) :where([data-tone="green"]) {
+  --lens-fill: #08231c;
+  --lens-rim: #98d8ae;
+  --lens-edge: #329d68;
+  --lens-shadow: #2e8a5966;
+}
+
+body :is(.kc-shell, .komando-login-bg) :where([data-tone="danger"]) {
+  --lens-fill: #400b23;
+  --lens-rim: #ffb7c5;
+  --lens-edge: #cf3256;
+  --lens-shadow: #ba3b5866;
+}
+
+body :is(.kc-shell[data-anggota-ui], .kc-shell, .komando-login-bg:has(.komando-preview-layout))
+  :is(button:not(.kc-foto-slot), .kg-control, .kc-role-button, .btn-primary, .btn-ghost, .kc-field-lens, select, .komando-tabbar a),
+body .kc-shell input[type="file"]::file-selector-button {
+  color: #fafdff;
+  border: 1px solid var(--lens-rim);
+  border-radius: 999px;
+  background:
+    linear-gradient(112deg, transparent 40%, #fff4 49%, transparent 59%) 100% 0 / 260% 100% no-repeat,
+    linear-gradient(174deg, #ffffffa6, transparent 24%),
+    linear-gradient(0deg, var(--lens-edge), transparent 24%),
+    linear-gradient(115deg, var(--lens-fill), #15162b 72%, #1b1628);
+  box-shadow: inset 0 1px 3px #eef8ff90, inset 0 -2px 4px var(--lens-edge),
+    0 3px 5px #121d3770, 0 6px 14px var(--lens-shadow);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  font-weight: 750;
+  text-shadow: none;
+  transition: box-shadow 150ms ease, filter 150ms ease, translate 130ms ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body :is(.kc-shell:not(.kc-motion-off), .komando-login-bg)
+    :is(button:not(.kc-foto-slot), .kg-control, .kc-role-button, .komando-tabbar a):not(:disabled, [aria-disabled="true"]) {
+    animation: komando-neon-sweep 7s ease-in-out infinite;
+  }
+}
+
+@keyframes komando-neon-sweep {
+  0%, 12% { background-position: 100% 0, 0 0, 0 0, 0 0; }
+  34%, 100% { background-position: 0 0, 0 0, 0 0, 0 0; }
+}
+
+body :is(.kc-shell, .komando-login-bg) :where(button:not(.kc-foto-slot), .kg-control, .kc-role-button, .btn-primary, .btn-ghost) {
+  min-block-size: 44px;
+}
+
+body .kc-shell input[type="file"]::file-selector-button {
+  padding: .55em .9em;
+  margin-inline-end: .65em;
+}
+
+body .kc-shell :is(select, .kc-field-lens) {
+  min-height: 44px;
+  min-width: 0;
+  padding: .55em .9em;
+}
+
+body .kc-shell select { color-scheme: dark; }
+body .kc-shell select option { color: #172b43; background: #fff; }
+
+body .kc-shell button.kc-foto-slot {
+  border-radius: 14px;
+  border-style: dashed;
+}
+
+body :is(.kc-shell[data-anggota-ui], .kc-shell) :is(.komando-tabbar a, .kc-role-button, .kg-control)
+  :where(svg) { flex-shrink: 0; }
+
+body :is(.kc-shell[data-anggota-ui], .kc-shell, .komando-login-bg)
+  :is(button, .kg-control, .kc-role-button, .komando-tabbar a):is([aria-current="page"], [aria-selected="true"], [aria-pressed="true"]) {
+  color: #d5f4a7;
+  border-color: #94eaff;
+  box-shadow: inset 0 0 0 2px #94eaff, inset 0 -3px 6px var(--lens-edge),
+    0 3px 7px #121d3750, 0 5px 13px var(--lens-shadow);
+}
+
+body :is(.kc-shell[data-anggota-ui], .kc-shell, .komando-login-bg)
+  :is(button, .kg-control, .kc-role-button, .komando-tabbar a, select, .kc-field-lens):focus-visible {
+  outline: 2px solid var(--lens-focus);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  body :is(.kc-shell, .komando-login-bg)
+    :where(button, .kg-control, .kc-role-button, .komando-tabbar a):not(:disabled, [aria-disabled="true"]):hover {
+    filter: saturate(1.16) brightness(1.025);
+    translate: 0 -1px;
+  }
+}
+
+body :is(.kc-shell, .komando-login-bg)
+  :where(button, .kg-control, .kc-role-button, .komando-tabbar a):not(:disabled, [aria-disabled="true"]):active {
+  translate: 0 1px;
+}
+
+body :is(.kc-shell[data-anggota-ui], .kc-shell, .komando-login-bg)
+  :is(button, .kg-control, .kc-role-button, .komando-tabbar a):is(:disabled, [aria-disabled="true"]) {
+  opacity: .62;
+  filter: saturate(.48);
+  cursor: not-allowed;
+}
+
+body .kc-shell :is(.kc-page-head h1, .popup-card h4),
+body .kc-shell[data-anggota-ui] :is(.kp-text h1, .kc-card-page .kc-page-head h1) {
+  font-family: var(--font-komando-display), "Arial Black", sans-serif;
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: .025em;
+  text-wrap: balance;
+}
+
+body .kc-shell :is(.kc-page-head h1, .kp-text h1) {
+  text-transform: uppercase;
+}
+
+body .kc-shell :is(h2, h3) {
+  font-family: var(--font-komando-display), system-ui, sans-serif;
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: .02em;
+}
+
+/* A white reflection inside each line of dark lettering, with a fine red rim. */
+body .kc-shell :is(.kc-page-head h1, .kp-text h1, .popup-card h4, h2, h3) {
+  -webkit-text-stroke: .02em #dd3450;
+  paint-order: stroke fill;
+  text-shadow: 0 1px 2px #dd345050;
+}
+
+@supports (background-clip: text) and (background-size: 1lh) {
+  @media screen and (forced-colors: none) {
+    body .kc-shell :is(.kc-page-head h1, .kp-text h1, .popup-card h4, h2, h3) {
+      background-image: linear-gradient(180deg, #172842 24%, #c1d3e6 30%, #fff 34%, #a6bfd8 37%, #172842 44%, #111e32 100%);
+      background-size: 100% 1lh;
+      background-repeat: repeat-y;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: none;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body :is(.kc-shell[data-anggota-ui], .kc-shell, .komando-login-bg)
+    :is(button, .kg-control, .kc-role-button, .komando-tabbar a, select, .kc-field-lens) {
+    transition: none;
+    translate: none;
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  body :is(.kc-shell[data-anggota-ui], .kc-shell, .komando-login-bg:has(.komando-preview-layout))
+    :is(button, .kg-control, .kc-role-button, .btn-primary, .btn-ghost, .komando-tabbar a, select, .kc-field-lens),
+  body .kc-shell input[type="file"]::file-selector-button {
+    background: ButtonFace;
+    color: ButtonText;
+    border-color: ButtonText;
+    box-shadow: none;
+    text-shadow: none;
+    animation: none !important;
+  }
+  body .kc-shell :is(.kc-page-head h1, .kp-text h1, .popup-card h4, h2, h3) {
+    -webkit-text-stroke: 0;
+    text-shadow: none;
+  }
+  body .kc-shell :is([aria-current="page"], [aria-selected="true"], [aria-pressed="true"]) {
+    outline: 1px solid Highlight;
+  }
+}

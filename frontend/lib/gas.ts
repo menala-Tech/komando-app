@@ -130,7 +130,7 @@ export type DaftarPayload = {
   tglLahir: string;
   plat: string;
   password: string;
-  fotoKtpDataUrl: string;
+  fotoKtpDataUrl?: string;
   fotoSelfieDataUrl: string;
 };
 export async function daftar(p: DaftarPayload) {
@@ -222,6 +222,7 @@ export async function getRiwayatBayar(sessionToken: string) {
 }
 
 export type BuktiPendingRow = RiwayatBayarRow & {
+  buktiUrl?: string;
   idAnggota: string;
   nama: string;
   jenis: "Bike" | "Car";
