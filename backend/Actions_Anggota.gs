@@ -396,6 +396,13 @@ function uploadBukti_(payload, sessionToken) {
   if (isNaN(bulan) || bulan < 0 || bulan > 11) return { ok: false, error: 'Bulan tidak valid' };
   if (isNaN(tahun) || tahun < 2020 || tahun > 2100) return { ok: false, error: 'Tahun tidak valid' };
   if (!nominal || nominal <= 0) return { ok: false, error: 'Nominal wajib diisi' };
+  // Range nominal diatur Config (default 20.000 - nominalIuranFlat). Admin
+  // bisa longgarkan/ketatkan tanpa redeploy.
+  const nominalFlat = Number(getConfigValue_('nominalIuranFlat') || 50000);
+  const nominalMin = Number(getConfigValue_('nominalIuranMin') || 20000);
+  const nominalMaks = Number(getConfigValue_('nominalIuranMaks') || nominalFlat);
+  if (nominal < nominalMin) return { ok: false, error: 'Nominal minimal Rp ' + nominalMin.toLocaleString('id-ID') };
+  if (nominal > nominalMaks) return { ok: false, error: 'Nominal maksimal Rp ' + nominalMaks.toLocaleString('id-ID') };
 
   const dataUrl = String(payload.dataUrl || '');
   const m = dataUrl.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);

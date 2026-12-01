@@ -221,14 +221,28 @@ function getListBelumBayar_(payload, sessionToken) {
     const lastA = shA.getLastRow();
     if (lastA < 2) return;
 
-    // Build map ID→lunas dari posisi bulan yang dibaca melalui header.
+    // Baca semua kolom bulan sekaligus untuk hitung status target + tunggakan
+    // kumulatif Jan..bulan target (aktif dihitung "nunggak" bila belum lunas).
     const lunasMap = {};
+    const tunggakMap = {};
     const lastI = shI.getLastRow();
     if (lastI >= 2) {
       const ids = shI.getRange(2, 1, lastI - 1, 1).getValues().flat();
-      const col = shI.getRange(2, getBulanCol_(shI, bulan), lastI - 1, 1).getValues().flat();
+      const monthCols = [];
+      for (var m = 0; m <= bulan; m++) monthCols.push(getBulanCol_(shI, m));
+      const minCol = Math.min.apply(null, monthCols);
+      const maxCol = Math.max.apply(null, monthCols);
+      const grid = shI.getRange(2, minCol, lastI - 1, maxCol - minCol + 1).getValues();
       for (var i = 0; i < ids.length; i++) {
-        lunasMap[String(ids[i]).toUpperCase()] = Number(col[i] || 0) > 0 || col[i] === true;
+        const idKey = String(ids[i]).toUpperCase();
+        var tunggak = 0;
+        for (var mm = 0; mm <= bulan; mm++) {
+          const val = grid[i][monthCols[mm] - minCol];
+          const lunas = Number(val || 0) > 0 || val === true;
+          if (mm === bulan) lunasMap[idKey] = lunas;
+          if (!lunas) tunggak++;
+        }
+        tunggakMap[idKey] = tunggak;
       }
     }
 
@@ -240,7 +254,8 @@ function getListBelumBayar_(payload, sessionToken) {
       if (lunasMap[id]) return;
       result.push({
         idAnggota: id, nama: String(r[1] || ''), wa: String(r[3] || ''),
-        jenis: jenis, bulan: bulan
+        jenis: jenis, bulan: bulan,
+        tunggakanBulan: Number(tunggakMap[id] || 1)
       });
     });
   });

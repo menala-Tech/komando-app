@@ -52,7 +52,8 @@ function getConfig_(payload, sessionToken) {
   const cfg = getConfigAll_();
   const publicKeys = [
     'namaKomunitas', 'namaPendek', 'mottoUtama', 'namaKetua', 'jabatanKetua',
-    'nominalIuranFlat', 'noAdminUtama', 'bankTujuan', 'noRekening', 'namaRekening',
+    'nominalIuranFlat', 'nominalIuranMin', 'nominalIuranMaks',
+    'noAdminUtama', 'bankTujuan', 'noRekening', 'namaRekening',
     'waGrupBikeInvite', 'waGrupCarInvite', 'logoBersama_URL', 'logoBike_URL',
     'logoCar_URL', 'fotoKetua_URL', 'templateBayarKonfirmasi', 'templatePopupBelumBayar'
   ];
@@ -76,7 +77,9 @@ function setupConfigDefaults() {
     ['mottoUtama', 'Tidak Harus Sedarah Untuk Bersaudara — Salam Satu Aspal', 'Motto di login, footer, template WA'],
     ['namaKetua', 'Feryandi Tarigan, S.H', 'Tampil di login + tanda tangan template'],
     ['jabatanKetua', 'Ketua Umum KOMANDO', 'Tampil di login'],
-    ['nominalIuranFlat', 50000, 'Nominal iuran bulanan Rp (angka)'],
+    ['nominalIuranFlat', 50000, 'Nominal iuran bulanan Rp target (angka)'],
+    ['nominalIuranMin', 20000, 'Batas bawah nominal bukti bayar (angka). Driver boleh bayar >= nilai ini'],
+    ['nominalIuranMaks', 50000, 'Batas atas nominal bukti bayar (angka). Default = nominalIuranFlat'],
     ['noAdminUtama', '62812XXXXXXX', 'WA admin utama, format internasional tanpa +'],
     ['bankTujuan', 'BCA', 'Bank untuk transfer iuran'],
     ['noRekening', '1234567890', 'Nomor rekening tujuan'],

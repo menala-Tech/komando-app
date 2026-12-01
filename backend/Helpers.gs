@@ -332,11 +332,22 @@ function driveFileId_(value) {
 }
 
 /**
- * Alias kompatibilitas lama; hanya resolve folder yang sudah ada.
- * Fungsi ini tidak membuat folder dan tidak mengubah permission.
+ * Resolve subfolder Komando; buat bila belum ada (termasuk nested).
+ * Dipanggil untuk Bukti_Bayar/YYYY-MM (rotasi bulanan), Foto_KTP,
+ * Foto_Selfie, Foto_Profil. Nama segment selalu konstan dari kode
+ * (bukan input user bebas) sehingga tidak ada risiko polusi folder.
+ * Tidak cache — hasil create perlu segera terlihat tanpa invalidasi.
  */
 function getOrCreateKomandoSubfolder_(relativePath) {
-  return getKomandoSubfolder_(relativePath);
+  const rootId = getConfigValue_('driveKomandoFolderId');
+  if (!rootId) throw new Error('driveKomandoFolderId belum di-set di Config');
+  const parts = String(relativePath).split('/').filter(Boolean);
+  let current = DriveApp.getFolderById(rootId);
+  for (const name of parts) {
+    const iter = current.getFoldersByName(name);
+    current = iter.hasNext() ? iter.next() : current.createFolder(name);
+  }
+  return current;
 }
 
 /**

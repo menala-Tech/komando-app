@@ -4,6 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { useAnggota } from "../layout";
 import { readAndValidateFoto } from "@/lib/foto-profil";
 import { uploadBukti, getConfig, type Config } from "@/lib/gas";
+import { formatRupiah, parseRupiah } from "@/lib/utils";
+
+const NOMINAL_MIN_FALLBACK = 20000;
+const NOMINAL_MAKS_FALLBACK = 50000;
 
 export default function BayarPage() {
   const { iuran, profil } = useAnggota();
@@ -15,10 +19,13 @@ export default function BayarPage() {
   const defaultBulan = iuran ? iuran.currentMonthIdx : new Date().getMonth();
   const defaultTahun = iuran ? iuran.tahun : new Date().getFullYear();
   const defaultNominal = iuran ? iuran.nominalIuran : 50000;
+  const nominalMin = Number(config?.nominalIuranMin) > 0 ? Number(config?.nominalIuranMin) : NOMINAL_MIN_FALLBACK;
+  const nominalMaks = Number(config?.nominalIuranMaks) > 0 ? Number(config?.nominalIuranMaks) : NOMINAL_MAKS_FALLBACK;
 
   const [bulan, setBulan] = useState<number>(defaultBulan);
   const [tahun, setTahun] = useState<number>(defaultTahun);
   const [nominal, setNominal] = useState<number>(defaultNominal);
+  const [nominalText, setNominalText] = useState<string>(formatRupiah(defaultNominal));
   const [catatan, setCatatan] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -39,8 +46,26 @@ export default function BayarPage() {
     setPreview(r.dataUrl);
   }
 
+  function onNominalChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const n = parseRupiah(e.target.value);
+    setNominal(n);
+    setNominalText(n > 0 ? formatRupiah(n) : "");
+  }
+
+  function onNominalBlur() {
+    setNominalText(nominal > 0 ? formatRupiah(nominal) : "");
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (nominal < nominalMin) {
+      setStatus(`❌ Nominal minimal ${formatRupiah(nominalMin)}.`);
+      return;
+    }
+    if (nominal > nominalMaks) {
+      setStatus(`❌ Nominal maksimal ${formatRupiah(nominalMaks)}.`);
+      return;
+    }
     if (!preview) {
       setStatus("❌ Lampirkan bukti transfer dulu.");
       return;
@@ -52,7 +77,7 @@ export default function BayarPage() {
     }
     setBusy(true);
     setStatus("Mengunggah bukti…");
-    const r = await uploadBukti(token, { bulan, tahun, nominal, catatan, dataUrl: preview });
+    const r = await uploadBukti(token, { bulan, tahun, nominal, catatan: catatan.trim(), dataUrl: preview });
     setBusy(false);
     if (!r.ok || !r.data) {
       setStatus(`❌ ${r.error || "Gagal unggah bukti"}`);
@@ -119,12 +144,19 @@ export default function BayarPage() {
             />
           </label>
           <label style={{ display: "grid", gap: 4, fontSize: 12 }}>
-            <span className="kp-label">Nominal (Rp)</span>
+            <span className="kp-label">Nominal</span>
             <input
               className="kc-field-lens" data-tone="silver"
-              type="number" value={nominal} min={1}
-              onChange={(e) => setNominal(Number(e.target.value))}
+              type="text" inputMode="numeric" autoComplete="off"
+              value={nominalText}
+              onChange={onNominalChange}
+              onBlur={onNominalBlur}
+              placeholder="Rp 0"
+              aria-describedby="nominal-hint"
             />
+            <small id="nominal-hint" className="kp-muted" style={{ fontSize: 11 }}>
+              Rentang {formatRupiah(nominalMin)} – {formatRupiah(nominalMaks)}. Hanya angka; format otomatis.
+            </small>
           </label>
           <label style={{ display: "grid", gap: 4, fontSize: 12 }}>
             <span className="kp-label">Catatan (opsional)</span>
@@ -154,7 +186,8 @@ export default function BayarPage() {
 
           <button
             type="submit" className="kg-control" data-tone="pink"
-            disabled={busy || success} style={{ width: "100%" }}
+            disabled={busy || success || nominal < nominalMin || nominal > nominalMaks || !preview}
+            style={{ width: "100%" }}
           >
             {busy ? "Mengirim…" : success ? "✅ Terkirim" : "Kirim bukti ke admin"}
           </button>

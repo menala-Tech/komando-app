@@ -34,6 +34,8 @@ export type Config = {
   namaKetua?: string;
   jabatanKetua?: string;
   nominalIuranFlat?: number;
+  nominalIuranMin?: number;
+  nominalIuranMaks?: number;
   noAdminUtama?: string;
   bankTujuan?: string;
   noRekening?: string;
@@ -267,4 +269,18 @@ export type StatusIuran = {
 
 export async function cekStatusIuran(sessionToken: string) {
   return callGas<StatusIuran>("cekStatusIuran", {}, sessionToken);
+}
+
+/* ---- Ganti Password & Pengunduran Diri ---- */
+
+export async function gantiPassword(
+  sessionToken: string,
+  oldPassword: string,
+  newPassword: string,
+) {
+  return callGas<{ message: string }>("gantiPassword", { oldPassword, newPassword }, sessionToken);
+}
+
+export async function pengunduranDiri(sessionToken: string, alasan: string) {
+  return callGas<{ status: string; waUrl: string }>("pengunduranDiri", { alasan }, sessionToken);
 }

@@ -9,7 +9,12 @@ import {
   readAndValidateFoto,
   setFotoProfilLocal,
 } from "@/lib/foto-profil";
-import { uploadFotoProfil, hapusFotoProfil } from "@/lib/gas";
+import {
+  uploadFotoProfil,
+  hapusFotoProfil,
+  gantiPassword,
+  pengunduranDiri,
+} from "@/lib/gas";
 
 export default function ProfilPage() {
   const { profil, logout, fotoProfil, setFotoProfil, showSample } = useAnggota();
@@ -177,7 +182,7 @@ export default function ProfilPage() {
           </Section>
 
           <Section title="Keamanan">
-            <ActionRow label="🔒 Ganti Password" disabled note="phase berikutnya" />
+            <GantiPasswordPanel />
           </Section>
 
           <Section title="Lainnya">
@@ -191,12 +196,7 @@ export default function ProfilPage() {
             >
               🚪 Logout
             </button>
-            <ActionRow
-              label="⚠️ Pengunduran Diri"
-              danger
-              disabled
-              note="phase berikutnya"
-            />
+            <PengunduranDiriPanel onDone={logout} />
           </Section>
         </div>
         <Section title="Data Diri">
@@ -257,39 +257,161 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-function ActionRow({
-  label,
-  danger,
-  disabled,
-  note,
-}: {
-  label: string;
-  danger?: boolean;
-  disabled?: boolean;
-  note?: string;
-}) {
+function GantiPasswordPanel() {
+  const [open, setOpen] = useState(false);
+  const [oldPw, setOldPw] = useState("");
+  const [newPw, setNewPw] = useState("");
+  const [confirmPw, setConfirmPw] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  function reset() {
+    setOldPw(""); setNewPw(""); setConfirmPw(""); setMsg(null);
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!oldPw) { setMsg("❌ Masukkan password lama."); return; }
+    if (newPw.length < 6) { setMsg("❌ Password baru minimal 6 karakter."); return; }
+    if (newPw !== confirmPw) { setMsg("❌ Konfirmasi password tidak cocok."); return; }
+    const token = localStorage.getItem("komando_session");
+    if (!token) { setMsg("❌ Sesi tidak ditemukan."); return; }
+    setBusy(true); setMsg("Memproses…");
+    const r = await gantiPassword(token, oldPw, newPw);
+    setBusy(false);
+    if (!r.ok) { setMsg(`❌ ${r.error || "Gagal ganti password"}`); return; }
+    setMsg("✅ Password berhasil diganti. Sesi lain dinonaktifkan.");
+    setOldPw(""); setNewPw(""); setConfirmPw("");
+  }
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => { reset(); setOpen(true); }}
+        className="kg-control"
+        style={{ width: "100%" }}
+      >
+        🔒 Ganti Password
+      </button>
+    );
+  }
+
+  const inputStyle: React.CSSProperties = {
+    padding: 10, borderRadius: 10, background: "var(--surface)",
+    color: "var(--fg)", border: "1px solid var(--border)", fontSize: 13,
+  };
+
   return (
-    <div
-      style={{
-        padding: 12,
-        background: "var(--surface)",
-        borderRadius: 10,
-        marginBottom: 6,
-        marginTop: 6,
-        border: `1px solid ${danger ? "var(--bad)" : "var(--border)"}`,
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        fontSize: 12,
-        opacity: disabled ? 0.6 : 1,
-        color: danger ? "var(--bad)" : "var(--fg)",
-        cursor: disabled ? "default" : "pointer",
-      }}
-    >
-      <span>{label}</span>
-      <span style={{ fontSize: 10, color: "var(--muted)" }}>
-        {note || "›"}
-      </span>
-    </div>
+    <form onSubmit={submit} className="kd-glass" style={{ padding: 12, display: "grid", gap: 8, marginTop: 6 }}>
+      <label style={{ display: "grid", gap: 4, fontSize: 12 }}>
+        <span className="kp-label">Password lama</span>
+        <input type="password" autoComplete="current-password" value={oldPw}
+          onChange={(e) => setOldPw(e.target.value)} style={inputStyle} />
+      </label>
+      <label style={{ display: "grid", gap: 4, fontSize: 12 }}>
+        <span className="kp-label">Password baru</span>
+        <input type="password" autoComplete="new-password" minLength={6} value={newPw}
+          onChange={(e) => setNewPw(e.target.value)} style={inputStyle} />
+      </label>
+      <label style={{ display: "grid", gap: 4, fontSize: 12 }}>
+        <span className="kp-label">Konfirmasi password baru</span>
+        <input type="password" autoComplete="new-password" minLength={6} value={confirmPw}
+          onChange={(e) => setConfirmPw(e.target.value)} style={inputStyle} />
+      </label>
+      {msg && (
+        <p role="status" aria-live="polite" style={{ fontSize: 12, color: "var(--muted)", margin: 0 }}>
+          {msg}
+        </p>
+      )}
+      <div style={{ display: "flex", gap: 8 }}>
+        <button type="submit" className="kg-control" data-tone="pink" disabled={busy} style={{ flex: 1 }}>
+          {busy ? "Memproses…" : "Simpan"}
+        </button>
+        <button type="button" className="kg-control" data-tone="silver"
+          onClick={() => { reset(); setOpen(false); }} disabled={busy} style={{ flex: 1 }}>
+          Batal
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function PengunduranDiriPanel({ onDone }: { onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [alasan, setAlasan] = useState("");
+  const [konfirmasi, setKonfirmasi] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (alasan.trim().length < 10) { setMsg("❌ Alasan minimal 10 karakter."); return; }
+    if (konfirmasi !== "KELUAR") { setMsg('❌ Ketik "KELUAR" untuk konfirmasi.'); return; }
+    const token = localStorage.getItem("komando_session");
+    if (!token) { setMsg("❌ Sesi tidak ditemukan."); return; }
+    setBusy(true); setMsg("Memproses pengunduran…");
+    const r = await pengunduranDiri(token, alasan.trim());
+    setBusy(false);
+    if (!r.ok || !r.data) { setMsg(`❌ ${r.error || "Gagal"}`); return; }
+    setMsg("✅ Status diubah ke KELUAR. Sampai jumpa 🙏");
+    if (r.data.waUrl) {
+      window.open(r.data.waUrl, "_blank", "noopener,noreferrer");
+    }
+    setTimeout(onDone, 1200);
+  }
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => { setAlasan(""); setKonfirmasi(""); setMsg(null); setOpen(true); }}
+        className="kg-control"
+        data-tone="danger"
+        style={{ width: "100%", marginTop: 6 }}
+      >
+        ⚠️ Pengunduran Diri
+      </button>
+    );
+  }
+
+  const inputStyle: React.CSSProperties = {
+    padding: 10, borderRadius: 10, background: "var(--surface)",
+    color: "var(--fg)", border: "1px solid var(--border)", fontSize: 13,
+  };
+
+  return (
+    <form onSubmit={submit} className="kd-glass"
+      style={{ padding: 12, display: "grid", gap: 8, marginTop: 6, borderColor: "var(--bad)" }}>
+      <p style={{ fontSize: 12, color: "var(--muted)", margin: 0 }}>
+        Status akun akan diubah ke <strong>KELUAR</strong> dan sesi ini akan dicabut.
+        Akun yang sudah KELUAR tidak bisa login. Hubungi admin bila ingin aktif kembali.
+      </p>
+      <label style={{ display: "grid", gap: 4, fontSize: 12 }}>
+        <span className="kp-label">Alasan (minimal 10 karakter)</span>
+        <textarea rows={3} maxLength={500} value={alasan}
+          onChange={(e) => setAlasan(e.target.value)} style={inputStyle} />
+      </label>
+      <label style={{ display: "grid", gap: 4, fontSize: 12 }}>
+        <span className="kp-label">Ketik <code>KELUAR</code> untuk konfirmasi</span>
+        <input type="text" value={konfirmasi}
+          onChange={(e) => setKonfirmasi(e.target.value)} style={inputStyle}
+          autoComplete="off" />
+      </label>
+      {msg && (
+        <p role="status" aria-live="polite" style={{ fontSize: 12, color: "var(--muted)", margin: 0 }}>
+          {msg}
+        </p>
+      )}
+      <div style={{ display: "flex", gap: 8 }}>
+        <button type="submit" className="kg-control" data-tone="danger" disabled={busy} style={{ flex: 1 }}>
+          {busy ? "Memproses…" : "Konfirmasi keluar"}
+        </button>
+        <button type="button" className="kg-control" data-tone="silver"
+          onClick={() => setOpen(false)} disabled={busy} style={{ flex: 1 }}>
+          Batal
+        </button>
+      </div>
+    </form>
   );
 }
