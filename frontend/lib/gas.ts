@@ -330,6 +330,14 @@ export type DashboardCache = {
   pengeluaranBulan?: number;
   saldoBulan?: number;
   pemasukanTotalKeuangan?: number;
+  // Bulan lalu
+  periodeBulanLalu?: string;
+  lunasBulanLalu?: number;
+  belumBayarBulanLalu?: number;
+  potensiBelumBulanLalu?: number;
+  pemasukanBulanLalu?: number;
+  pengeluaranBulanLalu?: number;
+  saldoBulanLalu?: number;
   message?: string;
 };
 

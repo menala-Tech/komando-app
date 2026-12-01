@@ -98,7 +98,7 @@ function kunciSpreadsheetAction_(payload, sessionToken) {
   return { ok: true, data: out };
 }
 
-const _BUILD_SIG = 'MYBUILD-01DES-V21-SINKRON-KEUANGAN';
+const _BUILD_SIG = 'MYBUILD-01DES-V22-KARTU-BULAN-LALU';
 
 function doPost(e) {
   try {

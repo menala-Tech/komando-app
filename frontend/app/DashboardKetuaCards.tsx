@@ -27,28 +27,55 @@ export default function DashboardKetuaCards({ token }: { token: string }) {
   const belumBayar = Number(data.belumBayarBulanIni || 0);
   const aktifTotal = Number(data.anggotaAktifTotal || 0);
   const lunasBulan = Number(data.lunasBulanIni || 0);
+  // Bulan lalu
+  const pemasukanBulanLalu = Number(data.pemasukanBulanLalu || 0);
+  const pengeluaranBulanLalu = Number(data.pengeluaranBulanLalu || 0);
+  const saldoBulanLalu = Number(data.saldoBulanLalu || 0);
+  const potensiBelumLalu = Number(data.potensiBelumBulanLalu || 0);
+  const belumBayarLalu = Number(data.belumBayarBulanLalu || 0);
+  const lunasBulanLalu = Number(data.lunasBulanLalu || 0);
+  const periodeLalu = labelBulan(data.periodeBulanLalu);
 
   return (
     <section aria-label="Ringkasan keuangan & iuran" style={{ display: "grid", gap: 12 }}>
+      <h3 style={subHead}>Bulan Ini</h3>
       <div style={cardGrid}>
         <Card
-          label="Total Pemasukan Bulan Ini"
+          label="Total Pemasukan"
           value={formatRupiah(pemasukanBulan)}
           hint={`Pengeluaran ${formatRupiah(pengeluaranBulan)} · Saldo ${formatRupiah(saldoBulan)}`}
           tone="ok"
         />
         <Card
-          label="Potensi Belum Bayar Bulan Ini"
+          label="Potensi Belum Bayar"
           value={formatRupiah(potensiBelum)}
           hint={`${belumBayar} anggota aktif belum bayar`}
           tone="warn"
         />
       </div>
+
+      <h3 style={subHead}>Bulan Lalu{periodeLalu ? ` · ${periodeLalu}` : ""}</h3>
+      <div style={cardGrid}>
+        <Card
+          label="Total Pemasukan"
+          value={formatRupiah(pemasukanBulanLalu)}
+          hint={`Pengeluaran ${formatRupiah(pengeluaranBulanLalu)} · Saldo ${formatRupiah(saldoBulanLalu)}`}
+          tone="ok"
+        />
+        <Card
+          label="Belum Bayar"
+          value={formatRupiah(potensiBelumLalu)}
+          hint={`${belumBayarLalu} anggota belum bayar · ${lunasBulanLalu} sudah lunas`}
+          tone="warn"
+        />
+      </div>
+
+      <h3 style={subHead}>Ringkasan Komunitas</h3>
       <div style={cardGrid}>
         <Card
           label="Total Pemasukan (Seluruh Periode)"
           value={formatRupiah(pemasukanTotal)}
-          hint="Akumulasi dari tab Keuangan"
+          hint="Akumulasi semua baris Masuk dari tab Keuangan"
           tone="info"
         />
         <Card
@@ -58,6 +85,7 @@ export default function DashboardKetuaCards({ token }: { token: string }) {
           tone="info"
         />
       </div>
+
       {data.generatedAt && (
         <p style={{ fontSize: 11, color: "var(--muted)", margin: 0 }}>
           Snapshot: {new Date(data.generatedAt).toLocaleString("id-ID")} · nominal iuran {formatRupiah(data.nominalIuranFlat || 0)}
@@ -65,6 +93,24 @@ export default function DashboardKetuaCards({ token }: { token: string }) {
       )}
     </section>
   );
+}
+
+const subHead: React.CSSProperties = {
+  fontSize: 12,
+  textTransform: "uppercase",
+  letterSpacing: "0.08em",
+  color: "var(--muted)",
+  fontWeight: 700,
+  margin: "4px 0 -4px",
+};
+
+function labelBulan(periode?: string): string {
+  if (!periode) return "";
+  const m = periode.match(/^(\d{4})-(\d{2})$/);
+  if (!m) return periode;
+  const BULAN = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+  const idx = Number(m[2]) - 1;
+  return (BULAN[idx] || m[2]) + " " + m[1];
 }
 
 const cardGrid: React.CSSProperties = {

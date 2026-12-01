@@ -268,26 +268,41 @@ function rebuildDashboardCache() {
   const lunasBike = lunasBulan('Iuran_Bike', bulanIni);
   const lunasCar = lunasBulan('Iuran_Car', bulanIni);
 
-  // Keuangan bulan berjalan
-  let masukBulan = 0;
-  let keluarBulan = 0;
+  // Bulan lalu: hitung tahun/bulan dengan benar untuk Januari (bulan=0).
+  const prevDate = new Date(tahunIni, bulanIni - 1, 1);
+  const bulanLalu = prevDate.getMonth();
+  const tahunBulanLalu = prevDate.getFullYear();
+  const lunasBikeLalu = tahunBulanLalu === tahunIni ? lunasBulan('Iuran_Bike', bulanLalu) : 0;
+  const lunasCarLalu = tahunBulanLalu === tahunIni ? lunasBulan('Iuran_Car', bulanLalu) : 0;
+
+  // Keuangan: bulan berjalan + bulan lalu
+  let masukBulan = 0, keluarBulan = 0;
+  let masukBulanLalu = 0, keluarBulanLalu = 0;
   const keu = getSheet_('Keuangan');
   if (keu.getLastRow() >= 2) {
     const rows = keu.getRange(2, 1, keu.getLastRow() - 1, 6).getValues();
     rows.forEach(function (r) {
       const tgl = r[0];
       if (!(tgl instanceof Date)) return;
-      if (tgl.getMonth() !== bulanIni || tgl.getFullYear() !== tahunIni) return;
       const jenis = String(r[1] || '').toLowerCase();
       const nominal = Number(r[3] || 0);
-      if (jenis === 'masuk' || jenis === 'pemasukan') masukBulan += nominal;
-      else if (jenis === 'keluar' || jenis === 'pengeluaran') keluarBulan += nominal;
+      const isMasuk = jenis === 'masuk' || jenis === 'pemasukan';
+      const isKeluar = jenis === 'keluar' || jenis === 'pengeluaran';
+      if (tgl.getMonth() === bulanIni && tgl.getFullYear() === tahunIni) {
+        if (isMasuk) masukBulan += nominal;
+        else if (isKeluar) keluarBulan += nominal;
+      } else if (tgl.getMonth() === bulanLalu && tgl.getFullYear() === tahunBulanLalu) {
+        if (isMasuk) masukBulanLalu += nominal;
+        else if (isKeluar) keluarBulanLalu += nominal;
+      }
     });
   }
 
   const nominalIuran = Number(getConfigValue_('nominalIuranFlat') || 50000);
   const belumBayar = (bike.aktif - lunasBike) + (car.aktif - lunasCar);
   const potensiBelum = belumBayar * nominalIuran;
+  const belumBayarLalu = (bike.aktif - lunasBikeLalu) + (car.aktif - lunasCarLalu);
+  const potensiBelumLalu = belumBayarLalu * nominalIuran;
 
   // Total pemasukan all-time dari tab Keuangan (akumulasi Masuk).
   let masukTotal = 0;
@@ -316,7 +331,15 @@ function rebuildDashboardCache() {
     ['pemasukanBulan', masukBulan],
     ['pengeluaranBulan', keluarBulan],
     ['saldoBulan', masukBulan - keluarBulan],
-    ['pemasukanTotalKeuangan', masukTotal]
+    ['pemasukanTotalKeuangan', masukTotal],
+    // Bulan lalu (untuk perbandingan di dashboard Ketua)
+    ['periodeBulanLalu', Utilities.formatDate(prevDate, 'Asia/Jakarta', 'yyyy-MM')],
+    ['lunasBulanLalu', lunasBikeLalu + lunasCarLalu],
+    ['belumBayarBulanLalu', belumBayarLalu],
+    ['potensiBelumBulanLalu', potensiBelumLalu],
+    ['pemasukanBulanLalu', masukBulanLalu],
+    ['pengeluaranBulanLalu', keluarBulanLalu],
+    ['saldoBulanLalu', masukBulanLalu - keluarBulanLalu]
   ];
   if (cache.getLastRow() >= 2) {
     cache.getRange(2, 1, cache.getLastRow() - 1, cache.getLastColumn()).clearContent();
