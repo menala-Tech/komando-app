@@ -402,6 +402,77 @@ function kunciSpreadsheet_() {
 /**
  * Hapus test account (idempoten).
  */
+/**
+ * Isi tab Readme dengan panduan singkat untuk admin non-teknis.
+ * Jalankan dari editor GAS setelah setupAll(). Idempoten — baris data
+ * lama di Readme (A2:C) di-clear dulu sebelum ditulis ulang.
+ *
+ * Konten mencakup: siapa pakai apa, alamat PWA, install di HP,
+ * alur 5 skenario (daftar, bayar, pengurus, acara, reminder WA),
+ * panduan setiap tab, larangan penting, dan prosedur kalau ada error.
+ */
+function updateReadme() {
+  const ss = getSS_();
+  const sh = ss.getSheetByName('Readme');
+  if (!sh) throw new Error('Tab Readme tidak ditemukan.');
+
+  const content = [
+    ['Apa itu KOMANDO_MASTER', 'File ini adalah PUSAT DATA KOMANDO BATAM. Semua anggota, iuran, bukti bayar, keuangan, acara, peraturan, dan log disimpan di sini. PWA (aplikasi di HP/laptop) dan robot Apps Script baca–tulis ke file ini. Jangan edit sembarangan — rusak di sini = rusak di aplikasi.'],
+    ['Siapa pengguna', '(1) Anggota lewat PWA: kartu digital, cek iuran, upload bukti bayar, ganti foto profil, pengunduran diri. (2) Admin: konfirmasi calon, verifikasi bukti, input keuangan, lihat daftar anggota. (3) Ketua: dashboard, acara, peraturan, review pengurus, daftar anggota & pengurus.'],
+    ['Alamat PWA', 'Buka di HP atau laptop: komando-batam.vercel.app. Login pakai ID anggota (format K-2611-XXXX) + Password. ID diberi Admin saat konfirmasi pendaftaran. Password awal setiap anggota: K12345 — wajib diganti di menu Profil.'],
+    ['Install PWA di HP', 'Android (Chrome): buka alamat PWA → menu 3 titik → "Install app" atau "Tambah ke layar utama". iPhone (Safari): buka alamat PWA → tombol Share (kotak panah atas) → "Add to Home Screen". Ikon KOMANDO muncul seperti aplikasi biasa.'],
+    ['PWA Anggota', 'Beranda: sapaan & status iuran bulan ini. Kartu: kartu anggota digital + QR. Iuran: grid 12 bulan tahun berjalan. Bayar: upload bukti transfer (bisa kamera atau galeri). Riwayat: histori upload sendiri. Profil: ganti password, pengunduran diri, upload foto profil.'],
+    ['PWA Admin', 'Tab Antrean: konfirmasi calon jadi anggota. Tab Verifikasi: approve/reject bukti bayar. Tab Iuran: tabel status iuran semua anggota. Tab Riwayat: semua bukti + filter & export. Tab Pengurus: review pengajuan jabatan. Tab Anggota: daftar semua anggota + filter & cari.'],
+    ['PWA Ketua', 'Tab Dashboard: 4 kartu ringkasan (Total Pemasukan bulan ini, Potensi Belum Bayar, Total Pemasukan semua waktu, Anggota Aktif/Lunas). Tab Calon: review pengajuan. Tab Acara: upload poster. Tab Peraturan: tambah/edit aturan. Tab Keuangan: pemasukan–pengeluaran. Tab Anggota & Daftar Pengurus: direktori lengkap.'],
+    ['ALUR 1: Calon jadi Anggota', '(1) Calon klik Minta Akses di PWA → isi nama + WA + jenis (R2/R4). (2) Baris masuk tab Antrean. (3) Admin buka PWA tab Antrean → klik Konfirmasi → sistem kirim tautan daftar via WA. (4) Calon buka link → isi NIK + alamat + plat + foto KTP + Selfie → otomatis dapat ID + password K12345 + auto-login.'],
+    ['ALUR 2: Bayar Iuran', '(1) Anggota transfer ke rekening Komando (lihat tab Config: bankTujuan + noRekening). (2) Buka PWA → tab Bayar → pilih bulan + nominal + upload bukti (kamera atau galeri). (3) Baris masuk tab Bukti, status PENDING. (4) Admin buka Verifikasi → klik Approve → OTOMATIS: sel bulan di Iuran_Bike/Car terisi nominal + tab Keuangan tercatat Pemasukan kategori Iuran.'],
+    ['ALUR 3: Jabatan Pengurus', '(1) Anggota aktif buka PWA → menu Ruang Pengurus → pilih jabatan (Ketua/Wakil/Sekretaris/Bendahara/Koordinator/Satgas/Pengurus). (2) Masuk tab Antrean_Pengurus. (3) Admin atau Ketua LAIN (bukan pengaju) klik Setujui → masuk tab Pengurus beserta Nama + Jabatan + tautan login khusus. Role login anggota tidak berubah; jabatan hanya label tampilan.'],
+    ['ALUR 4: Pengumuman Acara', 'Ketua buka PWA → tab Acara → upload poster + judul + tanggal mulai–selesai. Selama tanggal masih dalam rentang & Aktif=TRUE, poster muncul sebagai BANNER di beranda PWA anggota. Anggota tap banner untuk lihat poster besar.'],
+    ['ALUR 5: Reminder WA (Bookmarklet)', 'Alat bantu Admin kirim pengingat iuran lewat WA Web. Cara pasang: menu KOMANDO HUB di atas spreadsheet ini → "Salin bookmarklet WhatsApp Web" → copy → paste ke bookmark baru di browser → simpan. Cara pakai: buka web.whatsapp.com → klik bookmark → login mini (ID + password admin) → tabel daftar belum bayar muncul otomatis → pilih siapa yang mau ditegur → "Salin draf grup" (tempel ke grup R2/R4) atau "DM" per baris. Baris TUNGGAKAN ≥2 BULAN ditandai MERAH.'],
+    ['Tab Config', 'Pengaturan aplikasi: nominal iuran, batas min/maks nominal bukti, nomor rekening, nomor WA admin, link grup WA R2/R4, URL logo, URL foto Ketua, template pesan WA, whitelist admin/ketua. Admin boleh ubah KOLOM VALUE. JANGAN ubah kolom Key. Perubahan masuk ke PWA dalam ~10 menit.'],
+    ['Tab Antrean', 'Calon anggota yang menunggu konfirmasi. Jangan edit langsung — pakai tombol Konfirmasi/Tolak di PWA Admin. Baris selesai dipakai ditandai DAFTAR_SELESAI.'],
+    ['Tab Antrean_Pengurus', 'Pengajuan jabatan Pengurus dari anggota aktif. Kolom Nama diisi otomatis saat pengajuan. Direview via PWA Admin/Ketua tab Pengurus.'],
+    ['Tab Pengurus', 'Daftar jabatan aktif komunitas. Kolom: ID, Nama, Jabatan, Password, Link PWA. Password dibuat via menu KOMANDO HUB → "Buat password Pengurus terpilih" (hanya pemilik file). Link PWA otomatis lewat menu "Buat ulang Link PWA Pengurus".'],
+    ['Tab Anggota_Bike / Anggota_Car', 'Data pribadi anggota R2 (motor) dan R4 (mobil). Kolom Password tampil sebagai TEKS — siapa saja yang buka file lewat link bisa lihat. Jangan sebarkan link file ini. JANGAN HAPUS BARIS — ubah kolom Status jadi NONAKTIF / KELUAR via PWA Admin.'],
+    ['Tab Iuran_Bike / Iuran_Car', 'Grid 12 bulan (Jan–Des) per anggota. Sel BERISI ANGKA (misal 50.000) = sudah bayar bulan itu. Sel kosong/0 = belum bayar. Kolom TotalLunas = SUM otomatis Jan–Des. JANGAN EDIT MANUAL — sistem yang menulis saat Admin Approve bukti bayar. Edit manual bisa buat laporan keuangan tidak sinkron.'],
+    ['Tab Bukti', 'Semua bukti bayar yang di-upload anggota. Status: PENDING (nunggu review), DIVERIFIKASI (sudah OK), DITOLAK. Kolom Bukti_URL bisa DIKLIK LANGSUNG untuk buka file di Drive. Kolom BuktiID = kode unik; jangan diubah.'],
+    ['Tab Keuangan', 'Catatan pemasukan & pengeluaran komunitas. Setiap bukti yang Admin Approve OTOMATIS masuk sebagai Pemasukan kategori "Iuran" dengan keterangan "Iuran Bike/Car [bulan] [tahun] — [nama] ([ID]) [BuktiID:xxx]". Admin boleh TAMBAH BARIS MANUAL untuk pengeluaran (sewa, konsumsi, dll) lewat PWA Admin menu Input Keuangan.'],
+    ['Tab Peraturan', 'Aturan komunitas yang ditampilkan ke anggota. Ketua tambah/edit lewat PWA tab Peraturan. Nomor peraturan harus unik; kalau tambah baru, nomor = nomor terakhir + 1.'],
+    ['Tab Acara', 'Poster acara. Kolom Aktif=TRUE dan tanggal hari ini masuk rentang TglMulai–TglSelesai → poster muncul sebagai banner di PWA anggota. Upload lewat PWA Ketua tab Acara. Kolom GambarURL bisa diklik untuk preview.'],
+    ['Tab Log', 'Jejak semua aksi penting (login, verifikasi, approve, ganti password) untuk AUDIT. Jangan dihapus. Sistem otomatis arsipkan yang >90 hari ke Log_Archive setiap tanggal 1 jam 02:00.'],
+    ['Tab Token', 'Sesi login anggota, berlaku 7 hari. Dibuat otomatis saat login dari PWA. JANGAN edit atau hapus — bisa bikin semua anggota ter-logout mendadak.'],
+    ['Tab Dashboard_Cache', 'Angka ringkasan untuk dashboard Ketua (jumlah aktif, lunas, pemasukan, potensi belum bayar). Dibuat ulang OTOMATIS tiap 1 jam oleh sistem. Jangan edit.'],
+    ['Tab Arsip_Anggota', 'Anggota NONAKTIF/KELUAR >30 hari dipindahkan ke sini otomatis setiap tanggal 1 jam 02:00. Simpan untuk jaga-jaga; jangan hapus.'],
+    ['Tab Bukti_Archive', 'Bukti bayar bulan lalu otomatis dipindahkan ke sini setiap tanggal 1 jam 02:00. URL bukti tetap bisa dibuka. Jangan hapus.'],
+    ['Tab Log_Archive', 'Log >90 hari otomatis dipindahkan ke sini setiap tanggal 1 jam 02:00. Jangan hapus.'],
+    ['Tab Backup_Iuran_YYYYMM_...', 'Snapshot bulanan tab Iuran, dibuat otomatis setiap tanggal 1 jam 02:00. Nama berisi tahun+bulan (misal Backup_Iuran_202612_Bike). Jangan edit — ini bukti historis kalau ada sengketa.'],
+    ['ALUR Backup Bulanan', 'Setiap tanggal 1 jam 02:00 WIB sistem otomatis: (a) copy Iuran_Bike/Car jadi tab Backup_Iuran_YYYYMM_*, (b) pindahkan bukti bulan lalu ke Bukti_Archive, (c) pindahkan log >90 hari ke Log_Archive, (d) pindahkan anggota keluar >30 hari ke Arsip_Anggota, (e) rebuild Dashboard_Cache.'],
+    ['PETA DATA (Sumber → Tujuan)', 'Minta Akses → Antrean → (approve) → tautan WA → Daftar → Anggota_Bike/Car + Iuran_Bike/Car (baris kosong). Upload bukti → Bukti (PENDING). Admin Approve → sel Iuran terisi nominal + baris Keuangan Pemasukan. Rebuild tiap jam → Dashboard_Cache → tampil di PWA Ketua.'],
+    ['LARANGAN PENTING', '(1) JANGAN ubah nama header kolom. (2) JANGAN hapus tab. (3) JANGAN ubah ID anggota yang sudah ada. (4) JANGAN edit kolom TotalLunas / Status / BuktiID / VerifiedBy dari sheet — pakai PWA. (5) JANGAN hapus baris anggota — ubah Status jadi KELUAR via PWA. (6) JANGAN sebarkan link file ini — password anggota tampil kalau sheet masih "siapa saja dengan link".'],
+    ['KEAMANAN DATA', 'Password anggota disimpan sebagai TEKS di kolom Password tab Anggota & Pengurus. Siapa pun yang buka file ini lewat link = bisa baca semua password. Kalau ingin menutup akses, File → Share → ubah ke Restricted (hanya owner + orang tertentu).'],
+    ['KALAU ADA ERROR', 'Jangan panik. Jangan hapus data untuk coba "perbaiki". (1) Screenshot error yang muncul. (2) Catat waktu kejadian + tab yang terdampak. (3) Hubungi pengembang / admin teknis. Semua aksi tercatat di tab Log, mudah dilacak.'],
+    ['MENU KOMANDO HUB', 'Menu di atas spreadsheet (sebelah Bantuan). Isi: (a) Buat ulang Link PWA Pengurus — perbarui formula kolom Link PWA di tab Pengurus. (b) Buat password Pengurus terpilih — generate password baru untuk 1 pengurus (pilih baris dulu). (c) Salin bookmarklet WhatsApp Web — ambil kode bookmarklet terbaru untuk admin reminder.']
+  ];
+
+  // Kolom fisik: A=No, B=Bagian, C=Panduan Singkat.
+  // Clear baris lama dulu (A2 ke bawah), lalu tulis ulang.
+  const maxClear = Math.max(sh.getLastRow(), content.length + 1);
+  if (maxClear >= 2) sh.getRange(2, 1, maxClear - 1, 3).clearContent();
+
+  const rows = content.map(function (r, i) {
+    return [i + 1, r[0], r[1]];
+  });
+  sh.getRange(2, 1, rows.length, 3).setValues(rows);
+
+  // Format: wrap text + vertical align top supaya panjang nyaman dibaca.
+  sh.getRange(2, 1, rows.length, 3).setWrap(true).setVerticalAlignment('top');
+  sh.setColumnWidth(1, 50);
+  sh.setColumnWidth(2, 240);
+  sh.setColumnWidth(3, 720);
+
+  console.log('Readme diperbarui: ' + rows.length + ' baris.');
+}
+
 function removeTestAnggota() {
   const idTest = 'K-2611-0001';
   const sh = getSheet_('Anggota_Bike');
