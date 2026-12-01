@@ -21,9 +21,6 @@ function buatPasswordPengurusTerpilih() {
   if (!owner || !actor || actor.toLowerCase() !== owner.getEmail().toLowerCase()) {
     throw new Error('Hanya pemilik KOMANDO_MASTER yang bisa membuat password.');
   }
-  if (file.getSharingAccess() !== DriveApp.Access.PRIVATE) {
-    throw new Error('Pembuatan password memerlukan akses Drive Terbatas.');
-  }
   const idColumn = kolomPengurus_(tab, 'id anggota');
   const selectedId = () => String(tab.getRange(row, idColumn).getDisplayValue()).trim().toUpperCase();
   const id = selectedId();
@@ -73,9 +70,6 @@ function simpanPasswordAkun_(id, member, password, perluPengurus) {
   }
   let pengurusCell = null;
   if (rows.length === 1) {
-    if (DriveApp.getFileById(SPREADSHEET_ID).getSharingAccess() !== DriveApp.Access.PRIVATE) {
-      throw new Error('Atur akses KOMANDO_MASTER ke Terbatas untuk mengganti password pengurus.');
-    }
     pengurusCell = tab.getRange(rows[0], kolomPengurus_(tab, 'password'));
   }
   const memberCell = getSheet_(member.tabName).getRange(member.row, 10);

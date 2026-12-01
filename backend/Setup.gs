@@ -253,14 +253,11 @@ function migrasiIuranKeNominalCore_() {
 
 /**
  * Migrasi 1x dengan konfirmasi UI (dijalankan dari editor GAS).
- * Membutuhkan akses Drive Terbatas.
+ * Tidak memeriksa sharing Drive — migrasi hanya menyentuh sel bulan +
+ * TotalLunas, tidak membuka data sensitif baru.
  */
 function migrasiIuranKeNominal() {
   const ui = SpreadsheetApp.getUi();
-  const file = DriveApp.getFileById(SPREADSHEET_ID);
-  if (file.getSharingAccess() !== DriveApp.Access.PRIVATE) {
-    throw new Error('Migrasi memerlukan akses Drive Terbatas.');
-  }
   if (ui.alert('Migrasi iuran ke nominal?',
       'Checkbox bulan di Iuran_Bike/Iuran_Car diganti nominal (TRUE=nominalIuranFlat, ' +
       'FALSE/kosong=0). Kolom TotalLunas dipasang formula =SUM(bulan). Lanjut?',
