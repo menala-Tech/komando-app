@@ -221,45 +221,133 @@ function nonaktifkanAnggota_(payload, sessionToken) {
   if (statusBaru !== 'NONAKTIF' && statusBaru !== 'KELUAR' && statusBaru !== 'AKTIF') {
     return { ok: false, error: 'status harus AKTIF/NONAKTIF/KELUAR' };
   }
-  // Admin tidak boleh menonaktifkan dirinya sendiri (anti kunci diri).
   if (id === sess.idAnggota && statusBaru !== 'AKTIF') {
     return { ok: false, error: 'Tidak bisa menonaktifkan akun yang sedang login.' };
   }
 
   const result = withLock_(function () {
-    const found = findAnggota_(id);
-    if (!found) return { ok: false, error: 'Anggota tidak ditemukan' };
-    const sh = getSheet_(found.tabName);
-    sh.getRange(found.row, 11).setValue(statusBaru); // kolom logis 11 = Status
-
-    // Revoke semua sesi aktif milik anggota tsb supaya PWA langsung
-    // menolak request berikutnya meski token belum kadaluarsa 7 hari.
-    var sesiDicabut = 0;
-    if (statusBaru !== 'AKTIF') {
-      try {
-        const shTok = getSheet_('Token');
-        const lastT = shTok.getLastRow();
-        if (lastT >= 2) {
-          const rows = shTok.getRange(2, 1, lastT - 1, 5).getValues();
-          for (var i = rows.length - 1; i >= 0; i--) {
-            if (String(rows[i][1]).toUpperCase() === id) {
-              shTok.deleteRow(i + 2);
-              sesiDicabut++;
-            }
-          }
-          if (sesiDicabut > 0) renumberDisplayNo_('Token');
-        }
-      } catch (errT) { logError_('nonaktifkanAnggota revoke', errT); }
-    }
-
-    return { ok: true, tabName: found.tabName, nama: found.data[1], sesiDicabut: sesiDicabut };
+    if (statusBaru === 'AKTIF') return reaktivasiAnggota_(id);
+    return arsipkanAnggota_(id, statusBaru, alasan);
   });
   if (!result.ok) return result;
 
   logAudit_(sess.idAnggota, 'SET_STATUS_ANGGOTA', id, {
-    status: statusBaru, alasan: alasan, tab: result.tabName, sesiDicabut: result.sesiDicabut
+    status: statusBaru, alasan: alasan, tab: result.tabName,
+    sesiDicabut: result.sesiDicabut, dariArsip: result.dariArsip, keArsip: result.keArsip
   });
-  return { ok: true, data: { idAnggota: id, status: statusBaru, nama: result.nama, sesiDicabut: result.sesiDicabut } };
+  return {
+    ok: true,
+    data: {
+      idAnggota: id, status: statusBaru, nama: result.nama,
+      sesiDicabut: result.sesiDicabut || 0,
+      diArsip: !!result.keArsip, dariArsip: !!result.dariArsip
+    }
+  };
+}
+
+/**
+ * Pindahkan anggota AKTIF ke tab Arsip_Anggota + revoke semua sesi.
+ * Snapshot disimpan JSON lengkap supaya bisa direstore.
+ */
+function arsipkanAnggota_(id, statusBaru, alasan) {
+  const found = findAnggota_(id);
+  if (!found) return { ok: false, error: 'Anggota tidak ditemukan atau sudah diarsipkan' };
+
+  const jenis = found.tabName === 'Anggota_Bike' ? 'Bike' : 'Car';
+  const snap = found.data.slice(0, 13); // 13 kolom logis
+  snap[10] = statusBaru; // update status di snapshot supaya restore nanti ambil ini
+  const tglGabung = snap[11] || '';
+  const tglKeluar = new Date();
+
+  const arsSh = getSheet_('Arsip_Anggota');
+  arsSh.appendRow([
+    snap[0], snap[1], jenis, tglGabung, tglKeluar, alasan || statusBaru, JSON.stringify(snap)
+  ]);
+
+  // Delete baris Anggota (pakai physical sheet supaya deleteRow aman)
+  const physical = getSS_().getSheetByName(found.tabName);
+  physical.deleteRow(found.row);
+  renumberDisplayNo_(found.tabName);
+
+  // Hapus dari tab Pengurus kalau ada (jabatan hangus saat non-aktif)
+  var dariPengurus = false;
+  try {
+    const pSh = getSS_().getSheetByName('Pengurus');
+    if (pSh) {
+      const idCol = kolomPengurus_(pSh, 'id anggota');
+      const pLast = pSh.getLastRow();
+      if (pLast >= 2) {
+        const pIds = pSh.getRange(2, idCol, pLast - 1, 1).getDisplayValues();
+        for (var j = pIds.length - 1; j >= 0; j--) {
+          if (String(pIds[j][0]).toUpperCase() === id) {
+            pSh.deleteRow(j + 2);
+            dariPengurus = true;
+          }
+        }
+      }
+    }
+  } catch (_) {}
+
+  // Revoke semua token
+  var sesiDicabut = revokeSessionsForId_(id);
+
+  return {
+    ok: true, tabName: found.tabName, nama: snap[1],
+    sesiDicabut: sesiDicabut, keArsip: true, dariPengurus: dariPengurus
+  };
+}
+
+/**
+ * Reaktivasi: ambil baris di Arsip_Anggota via ID, restore snapshot
+ * ke Anggota_Bike/Car dengan status AKTIF, hapus baris arsip.
+ * Fallback: kalau ID masih di tab Anggota (tidak diarsip), set status AKTIF.
+ */
+function reaktivasiAnggota_(id) {
+  const arsSh = getSheet_('Arsip_Anggota');
+  const lastA = arsSh.getLastRow();
+  if (lastA >= 2) {
+    const vals = arsSh.getRange(2, 1, lastA - 1, 7).getValues();
+    for (var i = 0; i < vals.length; i++) {
+      if (String(vals[i][0]).toUpperCase() === id) {
+        const jenis = String(vals[i][2] || '');
+        const tabName = jenis === 'Car' ? 'Anggota_Car' : 'Anggota_Bike';
+        var snap;
+        try { snap = JSON.parse(vals[i][6] || '[]'); } catch (_) { snap = null; }
+        if (!Array.isArray(snap) || snap.length < 13) {
+          return { ok: false, error: 'Snapshot di arsip rusak; restore manual diperlukan' };
+        }
+        snap[10] = 'AKTIF';
+        const sh = getSheet_(tabName);
+        sh.appendRow(snap);
+        arsSh.deleteRow(i + 2);
+        renumberDisplayNo_('Arsip_Anggota');
+        return { ok: true, tabName: tabName, nama: snap[1], dariArsip: true };
+      }
+    }
+  }
+  const found = findAnggota_(id);
+  if (!found) return { ok: false, error: 'Anggota tidak ditemukan di tab Anggota atau Arsip' };
+  const sh = getSheet_(found.tabName);
+  sh.getRange(found.row, 11).setValue('AKTIF');
+  return { ok: true, tabName: found.tabName, nama: found.data[1], dariArsip: false };
+}
+
+function revokeSessionsForId_(id) {
+  try {
+    const shTok = getSheet_('Token');
+    const last = shTok.getLastRow();
+    if (last < 2) return 0;
+    const rows = shTok.getRange(2, 1, last - 1, 5).getValues();
+    var n = 0;
+    for (var i = rows.length - 1; i >= 0; i--) {
+      if (String(rows[i][1]).toUpperCase() === String(id).toUpperCase()) {
+        shTok.deleteRow(i + 2);
+        n++;
+      }
+    }
+    if (n > 0) renumberDisplayNo_('Token');
+    return n;
+  } catch (err) { logError_('revokeSessionsForId_', err); return 0; }
 }
 
 function getListBelumBayar_(payload, sessionToken) {
@@ -343,32 +431,66 @@ function listAnggota_(payload, sessionToken) {
   const jenisFilter = String(payload && payload.jenis || 'Semua');
   const statusFilter = String(payload && payload.status || 'AKTIF').toUpperCase();
   const out = [];
-  ['Bike', 'Car'].forEach(function (jenis) {
-    if (jenisFilter !== 'Semua' && jenisFilter !== jenis) return;
-    const tab = jenis === 'Bike' ? 'Anggota_Bike' : 'Anggota_Car';
-    const sh = getSheet_(tab);
-    const last = sh.getLastRow();
-    if (last < 2) return;
-    const rows = sh.getRange(2, 1, last - 1, 13).getValues();
-    rows.forEach(function (r) {
-      const status = String(r[10] || '').toUpperCase();
-      if (statusFilter !== 'SEMUA' && status !== statusFilter) return;
-      const id = String(r[0] || '').trim();
-      if (!id) return;
-      out.push({
-        idAnggota: id,
-        nama: String(r[1] || ''),
-        nik: maskNik_(String(r[2] || '')),
-        wa: String(r[3] || ''),
-        plat: String(r[6] || ''),
-        status: status,
-        tglGabung: fmtDate_(r[11]),
-        jenis: jenis,
-        jabatan: getJabatanPengurus_(id)
+
+  // 1) Baca tab Anggota_Bike/Car (status AKTIF default)
+  const bacaAktif = statusFilter === 'AKTIF' || statusFilter === 'SEMUA' ||
+                    statusFilter === 'NONAKTIF' || statusFilter === 'KELUAR';
+  if (bacaAktif) {
+    ['Bike', 'Car'].forEach(function (jenis) {
+      if (jenisFilter !== 'Semua' && jenisFilter !== jenis) return;
+      const tab = jenis === 'Bike' ? 'Anggota_Bike' : 'Anggota_Car';
+      const sh = getSheet_(tab);
+      const last = sh.getLastRow();
+      if (last < 2) return;
+      const rows = sh.getRange(2, 1, last - 1, 13).getValues();
+      rows.forEach(function (r) {
+        const status = String(r[10] || '').toUpperCase();
+        if (statusFilter !== 'SEMUA' && status !== statusFilter) return;
+        const id = String(r[0] || '').trim();
+        if (!id) return;
+        out.push({
+          idAnggota: id, nama: String(r[1] || ''), nik: maskNik_(String(r[2] || '')),
+          wa: String(r[3] || ''), plat: String(r[6] || ''), status: status,
+          tglGabung: fmtDate_(r[11]), jenis: jenis,
+          jabatan: getJabatanPengurus_(id), arsip: false
+        });
       });
     });
-  });
-  // Sort: Bike dulu, lalu nama a-z
+  }
+
+  // 2) Baca Arsip_Anggota kalau status filter NONAKTIF/KELUAR/Semua
+  if (statusFilter !== 'AKTIF') {
+    try {
+      const arsSh = getSheet_('Arsip_Anggota');
+      const lastA = arsSh.getLastRow();
+      if (lastA >= 2) {
+        const vals = arsSh.getRange(2, 1, lastA - 1, 7).getValues();
+        vals.forEach(function (r) {
+          const jenis = String(r[2] || '');
+          if (jenisFilter !== 'Semua' && jenisFilter !== jenis) return;
+          var snap = null;
+          try { snap = JSON.parse(r[6] || '[]'); } catch (_) {}
+          const status = String((snap && snap[10]) || 'NONAKTIF').toUpperCase();
+          if (statusFilter !== 'SEMUA' && status !== statusFilter) return;
+          const id = String(r[0] || '').trim();
+          if (!id) return;
+          out.push({
+            idAnggota: id,
+            nama: String(r[1] || ''),
+            nik: snap ? maskNik_(String(snap[2] || '')) : '',
+            wa: snap ? String(snap[3] || '') : '',
+            plat: snap ? String(snap[6] || '') : '',
+            status: status,
+            tglGabung: fmtDate_(r[3]),
+            jenis: jenis,
+            jabatan: '',
+            arsip: true
+          });
+        });
+      }
+    } catch (e) { logError_('listAnggota baca arsip', e); }
+  }
+
   out.sort(function (a, b) {
     if (a.jenis !== b.jenis) return a.jenis < b.jenis ? -1 : 1;
     return String(a.nama).localeCompare(String(b.nama), 'id');

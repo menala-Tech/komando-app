@@ -42,7 +42,8 @@ export default function DirektoriAnggota({ token }: { token: string }) {
     setBusyId(null);
     if (!r.ok || !r.data) { setNotice(`❌ ${r.error || "Gagal ubah status"}`); return; }
     const sesi = r.data.sesiDicabut || 0;
-    setNotice(`✅ ${r.data.nama} → ${r.data.status}${sesi ? ` · ${sesi} sesi PWA dicabut` : ""}.`);
+    const info = r.data.diArsip ? " · dipindah ke Arsip" : r.data.dariArsip ? " · dikembalikan dari Arsip" : "";
+    setNotice(`✅ ${r.data.nama} → ${r.data.status}${sesi ? ` · ${sesi} sesi PWA dicabut` : ""}${info}.`);
     await load();
   }
 
@@ -110,8 +111,8 @@ export default function DirektoriAnggota({ token }: { token: string }) {
             </thead>
             <tbody>
               {filtered.map((r) => (
-                <tr key={r.jenis + r.idAnggota} style={{ borderTop: "1px solid var(--border)" }}>
-                  <td style={cellTd}><strong>{r.nama}</strong></td>
+                <tr key={r.jenis + r.idAnggota} style={{ borderTop: "1px solid var(--border)", background: r.arsip ? "var(--surface-2, rgba(0,0,0,0.03))" : undefined }}>
+                  <td style={cellTd}><strong>{r.nama}</strong>{r.arsip ? <small style={{ display: "block", color: "var(--muted)" }}>Arsip</small> : null}</td>
                   <td style={{ ...cellTd, fontFamily: "monospace" }}>{r.idAnggota}</td>
                   <td style={cellTd}>{r.jenis === "Bike" ? "R2" : "R4"}</td>
                   <td style={{ ...cellTd, fontFamily: "monospace" }}>{r.wa}</td>

@@ -98,7 +98,7 @@ function kunciSpreadsheetAction_(payload, sessionToken) {
   return { ok: true, data: out };
 }
 
-const _BUILD_SIG = 'MYBUILD-01DES-V23-NONAKTIF-CABUT-SESI';
+const _BUILD_SIG = 'MYBUILD-01DES-V24-ARSIP-ANGGOTA';
 
 function doPost(e) {
   try {

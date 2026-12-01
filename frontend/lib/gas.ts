@@ -297,6 +297,7 @@ export type AnggotaRow = {
   tglGabung: string;
   jenis: "Bike" | "Car";
   jabatan: string;
+  arsip?: boolean;
 };
 
 export async function listAnggota(
@@ -316,7 +317,7 @@ export async function nonaktifkanAnggota(
   sessionToken: string,
   payload: { idAnggota: string; status: "AKTIF" | "NONAKTIF" | "KELUAR"; alasan?: string },
 ) {
-  return callGas<{ idAnggota: string; status: string; nama: string; sesiDicabut: number }>(
+  return callGas<{ idAnggota: string; status: string; nama: string; sesiDicabut: number; diArsip?: boolean; dariArsip?: boolean }>(
     "nonaktifkanAnggota",
     payload,
     sessionToken,
