@@ -159,6 +159,69 @@ function archiveAnggotaKeluar_() {
   });
 }
 
+/**
+ * Backfill tab Keuangan dari tab Bukti.
+ *
+ * Latar: verifyBukti versi lama (<V17) hanya mencentang Iuran tanpa
+ * menulis ke Keuangan. Verifikasi yang terjadi di era itu bikin
+ * Iuran_Bike/Car punya nominal tapi Keuangan kosong. Fungsi ini
+ * membaca semua baris Bukti berstatus DIVERIFIKASI, cek marker
+ * `BuktiID:xxx` di kolom Keterangan Keuangan, dan insert row Masuk
+ * untuk yang belum tercatat.
+ *
+ * Idempoten — aman dijalankan berkali-kali. Tanggal entri Keuangan
+ * memakai VerifiedAt bila ada, fallback ke Timestamp upload.
+ */
+function sinkronKeuanganDariBukti_() {
+  const buktiSh = getSheet_('Bukti');
+  const keuSh = getSheet_('Keuangan');
+  const bLast = buktiSh.getLastRow();
+  if (bLast < 2) return { inserted: 0, skipped: 0, total: 0 };
+
+  // Kumpulkan marker BuktiID yang sudah ada di Keuangan
+  const existing = {};
+  const kLast = keuSh.getLastRow();
+  if (kLast >= 2) {
+    const ket = keuSh.getRange(2, 5, kLast - 1, 1).getValues();
+    ket.forEach(function (r) {
+      const s = String(r[0] || '');
+      const m = s.match(/BuktiID:([A-Za-z0-9]+)/);
+      if (m) existing[m[1]] = true;
+    });
+  }
+
+  const vals = buktiSh.getRange(2, 1, bLast - 1, 12).getValues();
+  const toAppend = [];
+  var skipped = 0, total = 0;
+  vals.forEach(function (r) {
+    const status = String(r[7] || '').toUpperCase();
+    if (status !== 'DIVERIFIKASI') return;
+    total++;
+    const buktiId = String(r[11] || '').trim();
+    if (!buktiId) { skipped++; return; }
+    if (existing[buktiId]) { skipped++; return; }
+    const period = parseBulanBukti_(r[4]);
+    if (!period) { skipped++; return; }
+    const nama = String(r[2] || '');
+    const id = String(r[1] || '');
+    const jenis = String(r[3] || '');
+    const nominal = Number(r[5] || 0);
+    if (!nominal) { skipped++; return; }
+    const verifiedAt = r[9] instanceof Date ? r[9] : (r[0] instanceof Date ? r[0] : new Date());
+    const verifier = String(r[8] || 'system');
+    const keterangan = 'Iuran ' + jenis + ' ' + BULAN_ID[period.bulan] + ' ' + period.tahun +
+      ' — ' + nama + ' (' + id + ') [BuktiID:' + buktiId + '] [backfill]';
+    toAppend.push([verifiedAt, 'Masuk', 'Iuran', nominal, keterangan, verifier]);
+  });
+
+  if (toAppend.length) {
+    const startRow = keuSh.getLastRow() + 1;
+    keuSh.getRange(startRow, 1, toAppend.length, 6).setValues(toAppend);
+  }
+
+  return { inserted: toAppend.length, skipped: skipped, total: total };
+}
+
 function rebuildDashboardCache() {
   const cacheView = getSheetView_('Dashboard_Cache');
   const cache = cacheView.sh;

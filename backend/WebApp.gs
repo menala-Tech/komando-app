@@ -56,8 +56,18 @@ const ACTION_ROUTES = {
   'triggerRebuildDashboardCache': triggerRebuildDashboardCache_,
   'migrasiPasswordKePlaintext': migrasiPasswordKePlaintextAction_,
   'kunciSpreadsheet': kunciSpreadsheetAction_,
-  'migrasiIuran': migrasiIuranAction_
+  'migrasiIuran': migrasiIuranAction_,
+  'sinkronKeuangan': sinkronKeuanganAction_
 };
+
+function sinkronKeuanganAction_(payload, sessionToken) {
+  const sess = requireRole_(sessionToken, ['admin', 'ketua']);
+  const out = sinkronKeuanganDariBukti_();
+  logAudit_(sess.idAnggota, 'SINKRON_KEUANGAN', 'manual', out);
+  // Setelah sinkron, rebuild cache supaya dashboard langsung update.
+  try { rebuildDashboardCache(); } catch (_) {}
+  return { ok: true, data: out };
+}
 
 function migrasiIuranAction_(payload, sessionToken) {
   const sess = requireRole_(sessionToken, ['admin', 'ketua']);
@@ -88,7 +98,7 @@ function kunciSpreadsheetAction_(payload, sessionToken) {
   return { ok: true, data: out };
 }
 
-const _BUILD_SIG = 'MYBUILD-01DES-V20-DIREKTORI';
+const _BUILD_SIG = 'MYBUILD-01DES-V21-SINKRON-KEUANGAN';
 
 function doPost(e) {
   try {
