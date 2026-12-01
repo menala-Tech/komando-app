@@ -188,7 +188,8 @@ function daftar_(payload) {
         const newRow = iuranSh.getLastRow();
         const janA = iuranSh.getRange(newRow, 3).getA1Notation().replace(/\d+/, '');
         const desA = iuranSh.getRange(newRow, 14).getA1Notation().replace(/\d+/, '');
-        iuranSh.getRange(newRow, 15).setFormula('=IFERROR(SUM(' + janA + newRow + ':' + desA + newRow + '),0)');
+        // SUM saja (bukan IFERROR+SUM): locale ID pakai ';' bukan ','.
+        iuranSh.getRange(newRow, 15).setFormula('=SUM(' + janA + newRow + ':' + desA + newRow + ')');
         iuranSh.getRange(newRow, 3, 1, 13).setNumberFormat('#,##0');
       } catch (_) { /* best-effort; nilai numerik tetap valid */ }
     } catch (e) { /* tab mungkin belum tersedia di env test */ }

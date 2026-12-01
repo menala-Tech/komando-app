@@ -86,7 +86,7 @@ function kunciSpreadsheetAction_(payload, sessionToken) {
   return { ok: true, data: out };
 }
 
-const _BUILD_SIG = 'MYBUILD-01DES-V18-NO-DRIVE-GUARD';
+const _BUILD_SIG = 'MYBUILD-01DES-V19-SUM-LOCALE-ID';
 
 function doPost(e) {
   try {

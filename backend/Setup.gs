@@ -239,9 +239,12 @@ function migrasiIuranKeNominalCore_() {
       sh.getRange(2, janCol, lastRow - 1, 12).setNumberFormat('#,##0');
       const janA1 = sh.getRange(2, janCol).getA1Notation().replace(/\d+/, '');
       const desA1 = sh.getRange(2, janCol + 11).getA1Notation().replace(/\d+/, '');
+      // Locale ID memakai ';' sebagai pemisah argumen, bukan ','. Hindari
+      // IFERROR(SUM(...),0) dan pakai SUM saja — SUM atas range tidak
+      // pernah error (sel non-angka di-skip).
       const formulas = [];
       for (var r = 2; r <= lastRow; r++) {
-        formulas.push(['=IFERROR(SUM(' + janA1 + r + ':' + desA1 + r + '),0)']);
+        formulas.push(['=SUM(' + janA1 + r + ':' + desA1 + r + ')']);
       }
       sh.getRange(2, totalCol, lastRow - 1, 1).setFormulas(formulas);
       sh.getRange(2, totalCol, lastRow - 1, 1).setNumberFormat('#,##0');
