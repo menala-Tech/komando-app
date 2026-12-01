@@ -311,6 +311,72 @@ function inputKeuangan_(payload, sessionToken) {
   return { ok: true };
 }
 
+function listAnggota_(payload, sessionToken) {
+  requireRole_(sessionToken, ['admin', 'ketua']);
+  const jenisFilter = String(payload && payload.jenis || 'Semua');
+  const statusFilter = String(payload && payload.status || 'AKTIF').toUpperCase();
+  const out = [];
+  ['Bike', 'Car'].forEach(function (jenis) {
+    if (jenisFilter !== 'Semua' && jenisFilter !== jenis) return;
+    const tab = jenis === 'Bike' ? 'Anggota_Bike' : 'Anggota_Car';
+    const sh = getSheet_(tab);
+    const last = sh.getLastRow();
+    if (last < 2) return;
+    const rows = sh.getRange(2, 1, last - 1, 13).getValues();
+    rows.forEach(function (r) {
+      const status = String(r[10] || '').toUpperCase();
+      if (statusFilter !== 'SEMUA' && status !== statusFilter) return;
+      const id = String(r[0] || '').trim();
+      if (!id) return;
+      out.push({
+        idAnggota: id,
+        nama: String(r[1] || ''),
+        nik: maskNik_(String(r[2] || '')),
+        wa: String(r[3] || ''),
+        plat: String(r[6] || ''),
+        status: status,
+        tglGabung: fmtDate_(r[11]),
+        jenis: jenis,
+        jabatan: getJabatanPengurus_(id)
+      });
+    });
+  });
+  // Sort: Bike dulu, lalu nama a-z
+  out.sort(function (a, b) {
+    if (a.jenis !== b.jenis) return a.jenis < b.jenis ? -1 : 1;
+    return String(a.nama).localeCompare(String(b.nama), 'id');
+  });
+  return { ok: true, data: out };
+}
+
+function listPengurus_(payload, sessionToken) {
+  requireRole_(sessionToken, ['admin', 'ketua']);
+  const tab = getSS_().getSheetByName('Pengurus');
+  if (!tab) return { ok: true, data: [] };
+  const last = tab.getLastRow();
+  if (last < 2) return { ok: true, data: [] };
+  const idCol = kolomPengurus_(tab, 'id anggota');
+  const jabCol = kolomPengurus_(tab, 'jabatan');
+  var namaCol = 0;
+  try { namaCol = kolomPengurus_(tab, 'nama'); } catch (_) {}
+  const width = Math.max(idCol, jabCol, namaCol);
+  const rows = tab.getRange(2, 1, last - 1, width).getDisplayValues();
+  const out = [];
+  rows.forEach(function (r) {
+    const id = String(r[idCol - 1] || '').trim().toUpperCase();
+    if (!id) return;
+    const jabatan = String(r[jabCol - 1] || '').trim();
+    var nama = namaCol ? String(r[namaCol - 1] || '').trim() : '';
+    if (!nama) {
+      const m = findAnggota_(id);
+      if (m) nama = String(m.data[1] || '');
+    }
+    out.push({ idAnggota: id, nama: nama, jabatan: jabatan });
+  });
+  out.sort(function (a, b) { return String(a.nama).localeCompare(String(b.nama), 'id'); });
+  return { ok: true, data: out };
+}
+
 function getRiwayatAdmin_(payload, sessionToken) {
   requireRole_(sessionToken, ['admin']);
   const filter = payload || {};

@@ -210,6 +210,20 @@ function rebuildDashboardCache() {
     });
   }
 
+  const nominalIuran = Number(getConfigValue_('nominalIuranFlat') || 50000);
+  const belumBayar = (bike.aktif - lunasBike) + (car.aktif - lunasCar);
+  const potensiBelum = belumBayar * nominalIuran;
+
+  // Total pemasukan all-time dari tab Keuangan (akumulasi Masuk).
+  let masukTotal = 0;
+  if (keu.getLastRow() >= 2) {
+    const semua = keu.getRange(2, 1, keu.getLastRow() - 1, 6).getValues();
+    semua.forEach(function (r) {
+      const jenis = String(r[1] || '').toLowerCase();
+      if (jenis === 'masuk' || jenis === 'pemasukan') masukTotal += Number(r[3] || 0);
+    });
+  }
+
   const entries = [
     ['generatedAt', now.toISOString()],
     ['periode', yymmLabel],
@@ -221,10 +235,13 @@ function rebuildDashboardCache() {
     ['lunasBulanIni', lunasBike + lunasCar],
     ['lunasBulanIniBike', lunasBike],
     ['lunasBulanIniCar', lunasCar],
-    ['belumBayarBulanIni', (bike.aktif - lunasBike) + (car.aktif - lunasCar)],
+    ['belumBayarBulanIni', belumBayar],
+    ['nominalIuranFlat', nominalIuran],
+    ['potensiBelumBulanIni', potensiBelum],
     ['pemasukanBulan', masukBulan],
     ['pengeluaranBulan', keluarBulan],
-    ['saldoBulan', masukBulan - keluarBulan]
+    ['saldoBulan', masukBulan - keluarBulan],
+    ['pemasukanTotalKeuangan', masukTotal]
   ];
   if (cache.getLastRow() >= 2) {
     cache.getRange(2, 1, cache.getLastRow() - 1, cache.getLastColumn()).clearContent();

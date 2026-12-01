@@ -284,3 +284,55 @@ export async function gantiPassword(
 export async function pengunduranDiri(sessionToken: string, alasan: string) {
   return callGas<{ status: string; waUrl: string }>("pengunduranDiri", { alasan }, sessionToken);
 }
+
+/* ---- Direktori Anggota & Pengurus (admin|ketua) ---- */
+
+export type AnggotaRow = {
+  idAnggota: string;
+  nama: string;
+  nik: string;
+  wa: string;
+  plat: string;
+  status: string;
+  tglGabung: string;
+  jenis: "Bike" | "Car";
+  jabatan: string;
+};
+
+export async function listAnggota(
+  sessionToken: string,
+  filter?: { jenis?: "Bike" | "Car" | "Semua"; status?: "AKTIF" | "NONAKTIF" | "KELUAR" | "Semua" },
+) {
+  return callGas<AnggotaRow[]>("listAnggota", filter || {}, sessionToken);
+}
+
+export type PengurusRow = { idAnggota: string; nama: string; jabatan: string };
+
+export async function listPengurus(sessionToken: string) {
+  return callGas<PengurusRow[]>("listPengurus", {}, sessionToken);
+}
+
+/* ---- Dashboard (admin|ketua) ---- */
+
+export type DashboardCache = {
+  generatedAt?: string;
+  periode?: string;
+  anggotaAktifTotal?: number;
+  anggotaAktifBike?: number;
+  anggotaAktifCar?: number;
+  anggotaNonaktifTotal?: number;
+  anggotaKeluarTotal?: number;
+  lunasBulanIni?: number;
+  belumBayarBulanIni?: number;
+  nominalIuranFlat?: number;
+  potensiBelumBulanIni?: number;
+  pemasukanBulan?: number;
+  pengeluaranBulan?: number;
+  saldoBulan?: number;
+  pemasukanTotalKeuangan?: number;
+  message?: string;
+};
+
+export async function getDashboard(sessionToken: string) {
+  return callGas<DashboardCache>("getDashboard", {}, sessionToken);
+}

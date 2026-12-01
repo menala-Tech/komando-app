@@ -6,6 +6,7 @@ import KomandoSharedLogos from "../KomandoSharedLogos";
 import RiwayatAdmin from "./RiwayatAdmin";
 import IuranAdmin from "./IuranAdmin";
 import ReviewPengurus from "../ReviewPengurus";
+import DirektoriAnggota from "../DirektoriAnggota";
 import {
   callGas,
   konfirmasiAntrean,
@@ -15,7 +16,7 @@ import {
 } from "@/lib/gas";
 
 type AntreanRow = { requestId: string; nama: string; wa: string; jenis: string };
-type AdminTab = "antrean" | "bukti" | "riwayat" | "iuran" | "pengurus";
+type AdminTab = "antrean" | "bukti" | "riwayat" | "iuran" | "pengurus" | "anggota";
 
 function drivePreviewUrl(fileUrl: string) {
   try {
@@ -172,7 +173,7 @@ export default function AdminPage() {
         )}
 
         <div className="ketua-tabs" role="tablist" aria-label="Menu Admin">
-          {([ ["antrean", "Antrean"], ["bukti", "Verifikasi"], ["iuran", "Iuran"], ["pengurus", "Pengurus"] ] as const).map(([key, label]) => (
+          {([ ["antrean", "Antrean"], ["bukti", "Verifikasi"], ["iuran", "Iuran"], ["pengurus", "Pengurus"], ["anggota", "Anggota"] ] as const).map(([key, label]) => (
             <button key={key} type="button" role="tab" aria-selected={tab === key} className="kc-role-button" onClick={() => setTab(key)}>{label}</button>
           ))}
           {session.role === "admin" && <button type="button" role="tab" aria-selected={tab === "riwayat"} className="kc-role-button" onClick={() => setTab("riwayat")}>Riwayat bukti</button>}
@@ -297,6 +298,7 @@ export default function AdminPage() {
         {tab === "riwayat" && session.role === "admin" && <RiwayatAdmin token={session.token} />}
         {tab === "iuran" && <IuranAdmin token={session.token} />}
         {tab === "pengurus" && <ReviewPengurus token={session.token} />}
+        {tab === "anggota" && <DirektoriAnggota token={session.token} />}
 
         <div className="kc-actions" style={{ marginTop: 20 }}>
           <button type="button" onClick={logout} className="kc-role-button">Keluar</button>

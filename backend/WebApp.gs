@@ -41,6 +41,8 @@ const ACTION_ROUTES = {
   'getListBelumBayar': getListBelumBayar_,
   'inputKeuangan': inputKeuangan_,
   'getRiwayatAdmin': getRiwayatAdmin_,
+  'listAnggota': listAnggota_,
+  'listPengurus': listPengurus_,
 
   // Ketua
   'getDashboard': getDashboard_,
@@ -86,7 +88,7 @@ function kunciSpreadsheetAction_(payload, sessionToken) {
   return { ok: true, data: out };
 }
 
-const _BUILD_SIG = 'MYBUILD-01DES-V19-SUM-LOCALE-ID';
+const _BUILD_SIG = 'MYBUILD-01DES-V20-DIREKTORI';
 
 function doPost(e) {
   try {

@@ -6,6 +6,9 @@ import Image from "next/image";
 import KomandoSharedLogos from "../KomandoSharedLogos";
 import KeuanganKetua from "./KeuanganKetua";
 import ReviewPengurus from "../ReviewPengurus";
+import DirektoriAnggota from "../DirektoriAnggota";
+import DirektoriPengurus from "../DirektoriPengurus";
+import DashboardKetuaCards from "../DashboardKetuaCards";
 import {
   callGas,
   getAcaraAktif,
@@ -19,7 +22,7 @@ import {
 } from "@/lib/gas";
 
 type AntreanRow = { requestId: string; nama: string; wa: string; jenis: string; status?: string };
-type Tab = "calon" | "acara" | "peraturan" | "keuangan" | "pengurus";
+type Tab = "dashboard" | "calon" | "acara" | "peraturan" | "keuangan" | "pengurus" | "anggota" | "direktoriPengurus";
 
 function asDateInput(value?: string) {
   if (!value) return "";
@@ -39,7 +42,7 @@ function readImage(file: File): Promise<string> {
 export default function KetuaPage() {
   const router = useRouter();
   const [session, setSession] = useState<{ id: string; token: string } | null>(null);
-  const [tab, setTab] = useState<Tab>("calon");
+  const [tab, setTab] = useState<Tab>("dashboard");
   const [antrean, setAntrean] = useState<AntreanRow[] | null>(null);
   const [antreanErr, setAntreanErr] = useState<string | null>(null);
   const [acara, setAcara] = useState<AcaraAktif | null>(null);
@@ -209,7 +212,7 @@ export default function KetuaPage() {
         </header>
 
         <div className="ketua-tabs" role="tablist" aria-label="Menu Ketua">
-          {([ ["calon", "Calon"], ["acara", "Acara"], ["peraturan", "Peraturan"], ["keuangan", "Keuangan"], ["pengurus", "Pengurus"] ] as const).map(([key, label]) => (
+          {([ ["dashboard", "Dashboard"], ["calon", "Calon"], ["acara", "Acara"], ["peraturan", "Peraturan"], ["keuangan", "Keuangan"], ["pengurus", "Antrean Pengurus"], ["anggota", "Anggota"], ["direktoriPengurus", "Daftar Pengurus"] ] as const).map(([key, label]) => (
             <button key={key} type="button" role="tab" aria-selected={tab === key} className="kc-role-button" onClick={() => { setTab(key); setNotice(null); }}>{label}</button>
           ))}
         </div>
@@ -274,6 +277,9 @@ export default function KetuaPage() {
 
         {tab === "keuangan" && <KeuanganKetua token={session.token} />}
         {tab === "pengurus" && <ReviewPengurus token={session.token} />}
+        {tab === "dashboard" && <section className="kc-panel ketua-panel"><h2>Dashboard Ketua</h2><DashboardKetuaCards token={session.token} /></section>}
+        {tab === "anggota" && <DirektoriAnggota token={session.token} />}
+        {tab === "direktoriPengurus" && <DirektoriPengurus token={session.token} />}
 
         <div className="kc-actions ketua-footer"><button type="button" onClick={() => session && void refresh(session.token)} className="kc-role-button" disabled={busy !== null}>Muat ulang</button><button type="button" onClick={logout} className="kc-role-button">Keluar</button></div>
       </section>
