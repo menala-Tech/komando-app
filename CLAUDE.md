@@ -7,6 +7,25 @@ Aturan workspace ini melengkapi `D:\MENALA\CODEX\Workspace\CLAUDE.md`
 
 ---
 
+## Status Codex · 1 Desember 2026 WIB (audit + sinkronisasi arsitektur)
+
+- Audit baca-saja repo `komando-app` tuntas; laporan di
+  [`docs/AUDIT-01-DES-2026.md`](docs/AUDIT-01-DES-2026.md) dan ARSITEKTUR.md ditulis ulang agar
+  cocok dengan 19 tab + 35 action GAS aktual.
+- `SHEET_SCHEMAS.Pengurus` dinaikkan ke 4 kolom (`ID Anggota, Jabatan,
+  Password, Link PWA`); `SHEET_SCHEMAS.Antrean_Pengurus` ditambahkan.
+  Owner sudah menambah 2 kolom baru tsb di tab Pengurus produksi +
+  isi 3 baris data (K-2611-0001..0003).
+- Keputusan backup: semua arsip tetap di dalam spreadsheet KOMANDO_MASTER
+  (opsi B). Referensi `Komando/Backup_Iuran/` dihapus dari arsitektur;
+  `backupAndPurgeBulanan` tidak lagi diharapkan menulis file ke Drive.
+- 10 file legacy `backend/*.js` dihapus (clasp sudah `scriptExtensions: [".gs"]`).
+- GAS live di deployment ID yang sama `AKfycbwehYdBY7i-…ycCFwfKuA` **@33**
+  dengan build signature `MYBUILD-30NOV-V10-IURAN-NOMINAL`. Health check
+  via Vercel proxy (`/api/gas` → GAS) mengembalikan signature baru.
+- DEPLOY.md diperbarui: `setupAllSheets` hanya validasi + format
+  header 19 tab wajib (tab disiapkan manual sebelum `setupAll`).
+
 ## Status lanjutan Codex · 29 November 2026 WIB
 
 Bagian ini memperbarui status Git, GAS, dan akun uji yang dicatat pada handoff 28 November di bawah.

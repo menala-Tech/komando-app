@@ -51,6 +51,18 @@ hasil clasp create.
 clasp push
 ```
 
+### Siapkan tab wajib (manual, 1x)
+
+`setupAllSheets` tidak membuat tab — hanya memvalidasi header dan
+memformat. Sebelum menjalankan `setupAll`, buat 19 tab berikut manual
+di `KOMANDO_MASTER` (urutan bebas, header persis seperti
+`SHEET_SCHEMAS` di `backend/Setup.gs`):
+
+`Readme, Config, Antrean, Pengurus, Antrean_Pengurus, Anggota_Bike,
+Anggota_Car, Iuran_Bike, Iuran_Car, Bukti, Keuangan, Peraturan, Acara,
+Log, Token, Dashboard_Cache, Arsip_Anggota, Bukti_Archive,
+Log_Archive`.
+
 ### Jalankan setup (di editor GAS)
 ```bash
 clasp open-script
@@ -58,10 +70,13 @@ clasp open-script
 Di editor, pilih fungsi `setupAll` → Run → approve permission.
 
 Setup akan:
-- Generate PASSWORD_SALT (random, 1x)
-- Buat 16 tab + header + format
-- Isi default config
+- Generate `PASSWORD_SALT` (random, 1x)
+- Validasi header 19 tab wajib + format banner header + kolom `No`
+- Isi default Config (28+ key, tidak menimpa nilai yang sudah ada)
 - Pasang 3 time-trigger (backup bulanan, cache rebuild, cache invalidate)
+
+Kalau header tab produksi berbeda dari skema, setup berhenti dengan
+pesan `Header tidak cocok ... <nama tab>` tanpa menyentuh data.
 
 ### Deploy Web App
 Di editor GAS: **Deploy → New deployment**

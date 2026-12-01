@@ -3,9 +3,26 @@
 > Dokumen ini diisi SETELAH resource dibuat. Semua ID resmi dicatat di sini
 > supaya setiap agen AI / developer bisa reference dengan cepat.
 
-## Status: 🟡 Backend @27 live; frontend domain live; regression has an open dues mismatch
+## Status: ✅ Backend @33 live (`MYBUILD-30NOV-V10-IURAN-NOMINAL`); frontend domain live
 
-### Catatan verifikasi Codex — 29 Nov 2026
+### Catatan verifikasi Codex — 1 Des 2026
+
+- GAS dipush ulang dan deployment ID lama diperbarui ke **@33** dengan
+  deskripsi `MYBUILD-30NOV-V10-IURAN-NOMINAL`. URL Web App tetap
+  `AKfycbwehYdBY7i-…ycCFwfKuA/exec`. Signature produksi dikonfirmasi
+  via Vercel proxy:
+  `{service:"KOMANDO_GAS_BACKEND", build:"MYBUILD-30NOV-V10-IURAN-NOMINAL"}`.
+- Schema Pengurus naik ke 4 kolom (`ID Anggota, Jabatan, Password,
+  Link PWA`); tab Pengurus produksi sudah mengandung header tsb +
+  3 baris data (K-2611-0001..0003). `Antrean_Pengurus` ditambahkan ke
+  SHEET_SCHEMAS.
+- Opsi backup diputuskan: semua arsip tetap di dalam spreadsheet
+  (`Backup_Iuran_YYYYMM_*`, `Bukti_Archive`, `Log_Archive`,
+  `Arsip_Anggota`). Tidak ada upload XLSX/ZIP ke
+  `Komando/Backup_Iuran/`; folder itu dihapus dari ARSITEKTUR.md.
+- 10 file legacy `backend/*.js` dihapus dari repo.
+
+### Catatan verifikasi Codex — 29 Nov 2026 (arsip)
 
 - GAS source terbaru dipush ke project yang sama dan deployment lama diperbarui
   pada ID yang sama ke **@27**. `clasp deployments` membuktikan deployment
@@ -130,7 +147,7 @@
 | Spreadsheet akses | Via `SpreadsheetApp.openById(SPREADSHEET_ID)` di `backend/Helpers.gs` (eksplisit, bukan getActiveSpreadsheet) — tahan banting walau nanti dipanggil dari context non-active |
 | Web App URL | `https://script.google.com/macros/s/AKfycbwehYdBY7i-TYL0AGJfKOunPVkbZO5QvgtzVhj29ES_6aSdIHs1zZ2yQ5zBHycCFwfKuA/exec` |
 | Deployment ID | `AKfycbwehYdBY7i-TYL0AGJfKOunPVkbZO5QvgtzVhj29ES_6aSdIHs1zZ2yQ5zBHycCFwfKuA` |
-| Deployed | 28 Nov 2026, 03:01 WIB, v1 |
+| Deployed | 01 Des 2026, 15:49 WIB, @33 (`MYBUILD-30NOV-V10-IURAN-NOMINAL`) |
 | Standalone yg dibuat accidental | `1H8qTh8MZnjl4Fdj8VFML7YUuixBHzu6wnzWLhQDSi_fRV0aGt4vGFWJa` — **trash via Drive** |
 
 **Test endpoint:**

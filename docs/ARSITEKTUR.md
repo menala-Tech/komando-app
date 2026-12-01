@@ -1,176 +1,260 @@
 # Arsitektur KOMANDO App
 
-## Catatan skema aktif — 29 Nov 2026
-
-Kolom tampilan `No` di kolom A bersifat nomor baris, bukan bagian dari data
-bisnis. `backend/Helpers.gs::getSheetView_()` mendeteksi header `No` atau
-`Nomor` dan memberi action GAS tampilan kolom logis yang melewati kolom itu.
-Tab lama tanpa kolom nomor tetap didukung. Penambahan baris otomatis memberi
-nomor tampilan dan operasi pemadatan yang disentuh mengurutkan ulang nomor.
-Tab `Peraturan` memiliki kolom `No` tampilan dan kolom nomor peraturan sendiri;
-keduanya tidak boleh tertukar.
-
-Tab iuran dicocokkan dengan nama bulan pada header (singkatan atau nama penuh),
-sehingga perubahan posisi kolom tidak mengalihkan checkbox Bike/Car. Parser
-bukti menerima periode berupa teks seperti “November 2026” maupun sel tanggal
-lama bertipe Date. Deployment GAS yang diuji setelah perubahan ini adalah
-deployment Web App yang sama pada versi @27 (`MYBUILD-29NOV-V5-NO-COLS`).
+> Dokumen ini adalah SSOT arsitektur tunggal. Setiap perubahan struktural
+> (tab baru, action baru, route baru, trigger baru) wajib mengubah file
+> ini di commit yang sama. Lihat `docs/AUDIT-01-DES-2026.md` untuk gap
+> yang ditemukan terakhir dan rekomendasinya.
 
 ## Overview
 
-**1 PWA Next.js (3 role) + 1 GAS Web App + 1 Spreadsheet + Drive folders.**
-
 ```
-┌─────────────┐    HTTPS POST    ┌──────────────┐
-│  PWA Next   │ ────────────────▶│ GAS Web App  │
-│  (Vercel)   │ ◀────────────────│ (Code.gs)    │
-└─────────────┘                  └──────┬───────┘
-                                        │ SpreadsheetApp API
-                                        ▼
-                                 ┌──────────────┐
-                                 │ KOMANDO      │
-                                 │ MASTER       │
-                                 │ (18 tab)     │
-                                 └──────┬───────┘
-                                        │ DriveApp API
-                                        ▼
-                                 ┌──────────────┐
-                                 │ Drive Folder │
-                                 │ Komando/     │
-                                 └──────────────┘
+┌─────────────┐   HTTPS POST   ┌──────────────┐   openById   ┌──────────────┐
+│  PWA Next   │ ─────────────▶ │ GAS Web App  │ ───────────▶ │ KOMANDO_     │
+│  (Vercel)   │ ◀───────────── │ (10 .gs)     │ ◀─────────── │ MASTER (19+) │
+└─────────────┘                └──────┬───────┘              └──────┬───────┘
+    /api/gas                          │ DriveApp                     │
+    proxy server                      ▼                              │
+                               ┌──────────────┐                      │
+                               │ Drive folder │  ◀───── seed init ───┘
+                               │ Komando/     │
+                               └──────────────┘
 ```
 
-## Spreadsheet KOMANDO_MASTER (18 tab, termasuk Readme dokumentasi)
+**1 PWA Next.js (3 role) + 1 GAS Web App + 1 Spreadsheet (KOMANDO_MASTER) + 1 Drive root folder.**
 
-| # | Tab | Fungsi |
-|---|---|---|
-| 1 | `Readme` | Panduan tab dan cara memakai spreadsheet |
-| 2 | `Config` | Key-value settings (nominal iuran, no WA, template, dll) — editable live |
-| 3 | `Antrean` | Calon anggota menunggu review admin/ketua |
-| 4 | `Pengurus` | Mapping idAnggota → jabatan display di kartu/profil (tidak memengaruhi autentikasi) |
-| 5 | `Anggota_Bike` | Driver R2 aktif. Berisi data akun; akses mengikuti sharing workbook |
-| 6 | `Anggota_Car` | Driver R4 aktif. Skema sama dengan Bike |
-| 7 | `Iuran_Bike` | Grid 12 bulan × anggota R2 (checkbox lunas) |
-| 8 | `Iuran_Car` | Grid 12 bulan × anggota R4 |
-| 9 | `Bukti` | Log upload bukti (60 hari aktif, lebih tua → Bukti_Archive) |
-| 10 | `Keuangan` | Pemasukan + pengeluaran komunitas |
-| 11 | `Peraturan` | Aturan komunitas editable dari PWA Ketua |
-| 12 | `Acara` | Poster acara + tgl mulai-selesai (upload dari PWA Ketua) |
-| 13 | `Log` | Audit semua aksi (90 hari aktif) |
-| 14 | `Token` | Session JWT-like + token form daftar (TTL 7 hari) |
-| 15 | `Dashboard_Cache` | Snapshot stat untuk dashboard instant |
-| 16 | `Arsip_Anggota` | Anggota NONAKTIF/KELUAR >30 hari |
-| 17 | `Bukti_Archive` | Bukti >60 hari |
-| 18 | `Log_Archive` | Log >90 hari |
-| + | `Backup_Iuran_YYYYMM_Bike/Car` | Dibuat dinamis tiap tgl 1 oleh `snapshotIuranBulanLalu_` (snapshot bulan lalu) |
+## Build & deployment aktual (per repo)
 
-## Struktur Folder Drive
+| Area | Nilai |
+|---|---|
+| Build signature GAS (HEAD) | `MYBUILD-30NOV-V10-IURAN-NOMINAL` (`backend/WebApp.gs`) |
+| Deployment GAS dikunci | ID `AKfycbwehYdBY7i-…ycCFwfKuA` (jangan buat new deployment tiap push) |
+| Spreadsheet ID | `1_bqx3lfxyqNGbQDBnl8ql2jct_uYx6UBEYVOVKXllQY` (`backend/Helpers.gs`) |
+| Drive root ID | `1ork8m42BXRt_lthsf98ggb5bJfm6Go-B` (`Config.driveKomandoFolderId`) |
+| Frontend | `komando-batam.vercel.app` (alias Vercel; `komando-app.vercel.app` ditempati akun lain) |
+| Env wajib Vercel | `GAS_WEB_APP_URL` (server-side, tidak di-expose ke browser) |
+
+## Tab Spreadsheet KOMANDO_MASTER (19+1 dinamis)
+
+| # | Tab | Kolom data | Fungsi |
+|---|---|---|---|
+| 1 | `Readme` | — | Panduan tab dan cara memakai spreadsheet (tidak dipakai code) |
+| 2 | `Config` | Key, Value, Keterangan | Key-value settings — editable live |
+| 3 | `Antrean` | Timestamp, RequestId, Nama, Wa, Jenis, TokenDaftar, Expiry, Status | Calon anggota menunggu review admin/ketua |
+| 4 | `Pengurus` | ID Anggota, Jabatan **(butuh juga: Password, Link PWA — lihat §Gap)** | Mapping jabatan display + sumber Password Pengurus + rich-text Link PWA |
+| 5 | `Antrean_Pengurus` | Waktu, ID Anggota, Jabatan, Status, Ditinjau Oleh | Antrean permintaan jabatan Pengurus (dibuat dinamis oleh `mintaPengurus_`) |
+| 6 | `Anggota_Bike` | ID, Nama, NIK, WA, Alamat, TglLahir, PlatMotor, FotoKTP_URL, FotoSelfie_URL, Password, Status, TglGabung, FotoProfil_URL | Driver R2 aktif |
+| 7 | `Anggota_Car` | sama (PlatMobil) | Driver R4 aktif |
+| 8 | `Iuran_Bike` | ID, Nama, Jan..Des (nominal Rp), TotalLunas (=SUM) | Grid 12 bulan × anggota R2; sel = nominal, bukan checkbox |
+| 9 | `Iuran_Car` | sama | Grid 12 bulan × anggota R4 |
+| 10 | `Bukti` | Timestamp, ID, Nama, Jenis, Bulan (teks "Nov 2026"), Nominal, Bukti_URL, Status, VerifiedBy, VerifiedAt, Catatan, BuktiID | Log upload bukti (60 hari aktif) |
+| 11 | `Keuangan` | Tanggal, Jenis, Kategori, Nominal, Keterangan, DiinputOleh | Pemasukan + pengeluaran komunitas |
+| 12 | `Peraturan` | No, Judul, Isi, UpdatedAt, UpdatedBy | Peraturan komunitas, editable dari PWA Ketua |
+| 13 | `Acara` | Judul, GambarURL, TglMulai, TglSelesai, UploadedBy, Aktif | Poster acara + rentang tayang popup |
+| 14 | `Log` | Timestamp, Aktor, Aksi, Target, Detail | Audit semua aksi |
+| 15 | `Token` | Token, IdAnggota, Role, Expiry, CreatedAt | Session TTL 7 hari |
+| 16 | `Dashboard_Cache` | Key, Value | Snapshot stat yang di-rebuild per jam |
+| 17 | `Arsip_Anggota` | ID, Nama, Jenis, TglGabung, TglKeluar, Alasan, SnapshotData | Anggota NONAKTIF/KELUAR >30 hari |
+| 18 | `Bukti_Archive` | (= Bukti tanpa BuktiID) | Bukti >1 bulan |
+| 19 | `Log_Archive` | (= Log) | Log >90 hari |
+| + | `Backup_Iuran_YYYYMM_Bike/Car` | copy tab iuran | Dibuat dinamis tiap tgl 1 oleh `snapshotIuranBulanLalu_` (snapshot bulan lalu) |
+
+Kolom fisik `No` opsional di baris pertama setiap tab. `backend/Helpers.gs::getSheet_()` otomatis memberi view logis yang melewati kolom itu sehingga indeks kolom pada code tidak bergeser. Nomor di-renumber setelah `delete`/`clear` via `renumberDisplayNo_`.
+
+Iuran: sel bulan menyimpan **nominal rupiah**; `TotalLunas` di kolom O diisi formula `=IFERROR(SUM(Jan:Des),0)`. Legacy TRUE/FALSE tetap dibaca lunas selama transisi.
+
+## Drive layout
 
 ```
-Parent: 1FniSuPTI1DbnrUpt5LaaUfeOlclUpuZT
-└── Komando/
-    ├── Spreadsheet/
-    │   └── KOMANDO_MASTER
+Parent folder owner (dinamai "Projek Administrasi 2026")
+└── Komando/   (ID 1ork8m42BXRt_lthsf98ggb5bJfm6Go-B)
+    ├── Spreadsheet/           → KOMANDO_MASTER
     ├── Foto_Anggota/
-    │   ├── KTP/
-    │   ├── Selfie/
-    │   └── Profil/
-    ├── Bukti_Bayar/
-    │   ├── 2026-11/
-    │   ├── 2026-12/
-    │   └── ...
-    ├── Backup_Iuran/
-    │   └── YYYY-MM/
-    ├── Acara/
-    └── Aset/
-        ├── Logo_Bersama.png
-        ├── Logo_Bike_R2.png
-        ├── Logo_Car_R4.png
-        └── Foto_Ketua.png
+    │   ├── KTP/    (fallback ke Foto_KTP)
+    │   └── Selfie/ (fallback ke Foto_Selfie)
+    ├── Foto_Profil/            → foto pribadi pasca-login
+    ├── Bukti_Bayar/YYYY-MM/    → bukti bayar aktif
+    ├── Acara/                  → poster acara (upload lewat PWA Ketua)
+    └── Aset/                   → logo + foto ketua
 ```
 
-## PWA Routes
+Subfolder diresolve dinamis via `getKomandoSubfolder_(path)` dengan
+cache 1 jam. Fungsi ini tidak membuat folder baru — folder harus
+sudah ada di Drive.
+
+## PWA Routes (Next.js 16 app router)
 
 ```
-/                     → redirect ke /login kalau belum auth
-/login                → form ID + password + motto + ketua + logo bersama
-/minta-akses          → tombol WA ke admin
-/daftar?token=...     → form daftar (butuh token bertanggal kedaluwarsa, dibaca dari query string)
-/anggota
-  /kartu              → kartu anggota digital (default landing)
-  /iuran              → grid 12 bulan tahun berjalan
-  /bayar              → form upload bukti
-  /riwayat            → history transaksi
-  /profil             → data diri + ganti password + pengunduran diri
-/admin
-  /antrean            → calon anggota review
-  /verifikasi         → bukti bayar pending
-  /anggota            → daftar 2292 anggota + nonaktifkan
-  /dashboard          → stat gabungan Bike+Car
-  /riwayat            → transaksi semua anggota + export CSV
-  /config             → shortcut buka Config tab di spreadsheet
-/ketua
-  /dashboard          → eksekutif stat + anggota rajin
-  /calon              → review calon (sama dengan admin, beda UI)
-  /acara              → upload poster + set tanggal
-  /aturan             → editor Markdown peraturan
-  /riwayat            → total penerimaan + tren bulanan
-  /profil
+/                         → redirect ke /login
+/login                    → form ID + password
+/minta-akses              → form minta akses (nama + WA + jenis)
+/daftar?token=…           → form daftar (butuh token dari antrean, 7 hari)
+/anggota                  → beranda dengan ringkasan iuran
+/anggota/kartu            → kartu digital + QR
+/anggota/iuran            → grid 12 bulan tahun berjalan
+/anggota/bayar            → form upload bukti
+/anggota/riwayat          → history upload sendiri
+/anggota/profil           → data diri + ganti password + pengunduran diri
+/anggota/pengurus         → form ajukan jabatan Pengurus
+/admin                    → SPA 5 tab (Antrean, Verifikasi, Riwayat, Iuran, Pengurus)
+/ketua                    → SPA 5 tab (Antrean, Peraturan, Acara, Keuangan, Pengurus)
 ```
 
-## GAS Actions (dipanggil via POST)
+Deviasi dari rencana awal: admin/ketua awalnya direncanakan nested
+route. Aktual: masing-masing 1 `page.tsx` SPA dengan tab lokal. Tidak
+ada deep link ke tab tertentu.
 
-Lihat `backend/WebApp.gs` → `ACTION_ROUTES`.
+## Peta Action GAS (`WebApp.gs::ACTION_ROUTES`)
 
 Request format:
 ```json
-{
-  "action": "login",
-  "sessionToken": "optional-token-for-authed-calls",
-  "payload": { ... }
-}
+{ "action": "...", "sessionToken": "...optional...", "payload": { ... } }
 ```
+Respon selalu `{ ok: boolean, data?, error? }`.
 
-Response format:
-```json
-{ "ok": true, "data": { ... } }
-// atau
-{ "ok": false, "error": "..." }
-```
+### Terbuka (tanpa session)
+`health`, `getConfig`, `flushConfigCache`, `mintaAkses`, `cekTokenDaftar`, `daftar`, `login`, `getPeraturan`, `getAcaraAktif`
 
-## Notifikasi Strategy
+### Anggota (role: anggota|admin|ketua)
+`getProfil`, `uploadFotoProfil`, `getFotoProfil`, `hapusFotoProfil`, `uploadBukti`, `cekStatusIuran`, `gantiPassword`, `getRiwayatBayar`, `mintaPengurus`
+
+### Anggota-only
+`pengunduranDiri`
+
+### Admin & Ketua
+`listAntrean`, `konfirmasiAntrean`, `listBuktiPending`, `verifyBukti`, `nonaktifkanAnggota`, `getListBelumBayar`, `listAntreanPengurus`, `reviewPengurus`, `reviewCalon` (tolak), `listAnggotaRajin`, `getDashboard`, `updatePeraturan`
+
+### Admin-only
+`inputKeuangan`, `getRiwayatAdmin`
+
+### Ketua-only
+`uploadAcara`, `getRiwayatKetua`
+
+### Maintenance (admin|ketua, dari PWA atau editor)
+`triggerRebuildDashboardCache`, `migrasiPasswordKePlaintext`, `kunciSpreadsheet`
+
+## Autentikasi & Role
+
+- Login (`Auth.gs::login_`) match password plaintext di kolom J tab
+  `Anggota_Bike`/`Anggota_Car`. Password lama berformat
+  `hmac-sha256:…` masih diterima (pengguna lama dari rilis @28).
+- Role ditentukan di login dari `Config.whitelistKetua` /
+  `Config.whitelistAdmin`. Anggota yang tidak di whitelist → role
+  `anggota`.
+- Role `Pengurus` di tab `Pengurus` murni **label jabatan** untuk
+  tampilan kartu/profil; tidak memengaruhi autentikasi.
+- Session TTL 7 hari (`Auth.gs::SESSION_TTL_DAYS`). Token di tab
+  `Token`. `revokeSession_` di sign-out & `pengunduranDiri`.
+
+## Notifikasi
 
 | Channel | Kapan | Trigger |
 |---|---|---|
-| Popup PWA | Saat anggota buka PWA & belum bayar bulan ini | PWA load → `cekStatusIuran` |
+| Popup PWA | Saat anggota buka PWA & belum bayar bulan ini | `cekStatusIuran` |
 | Broadcast grup WA | Reminder tgl 5/15/25 | Admin klik bookmarklet → WA Web |
-| DM WA Individu | Tunggakan >2 bulan | Admin pilih di bookmarklet → loop |
-| wa.me manual | Konfirmasi daftar, bukti bayar, reset pw | Tombol di PWA → buka WA |
-| `navigator.share()` | Ketua/Admin share ke grup/kontak pilihan | Tombol di PWA → native share |
+| DM WA Individu | Tunggakan | Admin pilih di bookmarklet |
+| wa.me manual | Konfirmasi daftar, bukti bayar, reset password | Tombol di PWA → buka WA |
 
-**TIDAK pakai Firebase/FCM** — popup PWA-only + WA Web via bookmarklet.
+Tidak pakai Firebase/FCM.
 
-## Backup & Purge Otomatis
+## Trigger otomatis GAS (`Trigger.gs::setupTriggers`)
 
-**Trigger:** Tanggal 1 pukul 02:00 WIB (`backupAndPurgeBulanan` di `Backup_Purge.gs`).
+1. `backupAndPurgeBulanan` — tanggal 1, 02:00 WIB
+2. `rebuildDashboardCache` — tiap 1 jam
+3. `invalidateConfigCache_` — tiap 10 menit (biar admin edit sheet cepat efek)
 
-**Yang dibackup + dipurge:**
-- `Iuran_Bike`/`Iuran_Car` bulan lalu → snapshot ke `Backup_Iuran_YYYYMM` + Drive XLSX
-- `Bukti` baris bulan lalu → ZIP ke Drive, pindah ke `Bukti_Archive`
-- `Log` >90 hari → `Log_Archive`
-- Anggota NONAKTIF/KELUAR >30 hari → `Arsip_Anggota`
-- `Dashboard_Cache` rebuild
+## Backup & Purge Bulanan
 
-**Yang TIDAK pernah dipurge (proteksi mutlak):**
-- `Config`, `Peraturan`, `Keuangan`, `Token`
-- `Anggota_Bike`/`Anggota_Car` status AKTIF
-- Semua file di `Komando/Backup_Iuran/` (snapshot keamanan)
+Trigger `backupAndPurgeBulanan` jalan otomatis tanggal 1 pukul 02:00 WIB.
+Keputusan desain (1 Des 2026): **semua arsip disimpan di dalam
+spreadsheet KOMANDO_MASTER**, tidak ada file XLSX/ZIP yang di-upload
+ke Drive. Alasan: idempoten, tahan mati listrik, tidak terpengaruh
+kuota Drive atau batas eksekusi GAS 6 menit. Kalau owner butuh file
+lepas untuk audit eksternal, export manual via File → Download →
+`.xlsx` dari tab snapshot yang relevan.
 
-**Fail-safe:** backup Drive HARUS sukses sebelum purge. Marker PropertiesService cegah double-run.
+`backend/Backup_Purge.gs::backupAndPurgeBulanan` mengerjakan:
 
-## Config Tab — Kunci Fleksibilitas
+1. `snapshotIuranBulanLalu_` — copy tab `Iuran_Bike`/`Iuran_Car` jadi
+   `Backup_Iuran_YYYYMM_{Bike,Car}` di spreadsheet yang sama
+   (idempoten; kalau tab snapshot sudah ada, skip).
+2. `archiveBuktiBulanLalu_` — pindahkan baris `Bukti` dengan periode
+   `(bulan, tahun) == targetBulan-1` ke `Bukti_Archive`.
+3. `archiveLogLama_` — baris Log >90 hari ke `Log_Archive`.
+4. `archiveAnggotaKeluar_` — baris Anggota dengan status `NONAKTIF`/
+   `KELUAR` dan tanggal >30 hari ke `Arsip_Anggota`.
+5. `rebuildDashboardCache` — snapshot stat baru.
 
-Admin ganti nominal iuran, nomor WA admin, template broadcast, link grup — semua
-tanpa redeploy PWA atau GAS. PWA + bookmarklet refresh dari cache tiap 5-10 menit.
+Marker `PropertiesService.backup_done_YYYY-MM` mencegah double-run.
 
-Lihat `backend/Config.gs` → `setupConfigDefaults()` untuk daftar lengkap key.
+Tab snapshot dan arsip (`Backup_Iuran_YYYYMM_*`, `Bukti_Archive`,
+`Log_Archive`, `Arsip_Anggota`) tunduk pada aturan proteksi sheet:
+boleh dibaca, tidak boleh dipurge manual.
+
+## Config Tab — kunci fleksibilitas
+
+Admin ganti nominal iuran, nomor WA, template broadcast, link grup —
+semua tanpa redeploy. Cache 5 menit via `CacheService`
+(`CONFIG_CACHE_KEY`), diinvalidasi setiap 10 menit oleh trigger atau
+manual via action `flushConfigCache`.
+
+Daftar key default: `backend/Config.gs::setupConfigDefaults` (30
+key). `getConfig` action hanya memapar whitelist kunci publik yang
+aman diambil tanpa sesi.
+
+## Setup, Migrasi & Maintenance
+
+- `setupAll()` — entry utama. Jalankan sekali di editor GAS setelah
+  menyiapkan spreadsheet. Memanggil `setupSalt`, `setupAllSheets`,
+  `setupConfigDefaults`, `setupTriggers`.
+- `setupAllSheets()` — **tidak membuat tab**; hanya memvalidasi
+  header & memformat. Tab wajib harus disiapkan dulu (manual atau via
+  migrasi).
+- `migrateAddNumberColumnAllTabs()` — insert kolom `No` ke semua tab
+  dengan preflight header, idempoten.
+- `migrasiIuranKeNominal()` / `migrasiIuranKeNominalCore_()` — ubah
+  checkbox TRUE/FALSE jadi nominal Rp, pasang formula TotalLunas.
+- `migrasiPasswordKePlaintext_()` + action
+  `migrasiPasswordKePlaintext` — mengganti header `PasswordHash`
+  menjadi `Password`, reset entri hash terlihat ke `K12345`.
+- `kunciSpreadsheet_()` + action `kunciSpreadsheet` — set sharing
+  file KOMANDO_MASTER ke Private.
+- `seedTestAnggota()` / `removeTestAnggota()` — akun uji
+  `K-2611-0001` (hanya gunakan di staging).
+
+## Menu Spreadsheet (`KomandoHub.gs`)
+
+Muncul via `onOpen` hanya di spreadsheet KOMANDO_MASTER:
+
+- "Buat ulang Link PWA Pengurus" — mengisi kolom `Link PWA` (butuh
+  kolom tersebut di tab Pengurus).
+- "Buat password Pengurus terpilih" — generate password Pengurus
+  sementara, revoke semua sesi, tulis plaintext ke kolom Password tab
+  Anggota + tab Pengurus. Memerlukan Drive sharing Restricted.
+- "Salin bookmarklet WhatsApp Web" — buka modal berisi bookmarklet.
+
+## Gap aktual vs dokumen
+
+Status pasca audit 1 Des 2026 (lihat `docs/AUDIT-01-DES-2026.md`):
+
+- ✅ `SHEET_SCHEMAS.Pengurus` dinaikkan ke 4 kolom (`ID Anggota, Jabatan, Password, Link PWA`).
+- ✅ `SHEET_SCHEMAS.Antrean_Pengurus` ditambahkan supaya validasi tersentral.
+- ✅ 10 file legacy `backend/*.js` dihapus dari repo.
+- ✅ Backup bulanan dideklarasikan tetap in-sheet (opsi B); dokumen & rencana upload Drive dihapus.
+- ✅ DEPLOY.md disinkronkan: setup hanya validasi header 19 tab, tab wajib disiapkan manual.
+
+## Migrasi sheet produksi saat skema Pengurus naik (1 Des 2026)
+
+`setupAllSheets` sekarang memvalidasi 4 kolom `Pengurus`. Kalau tab
+`Pengurus` di spreadsheet produksi hanya punya 2 kolom lama
+(`ID Anggota`, `Jabatan`), panggilan `setupAll()` / `setupAllSheets()`
+akan menolak dengan `Header tidak cocok ... Pengurus` tanpa menyentuh
+data. Owner perlu sekali saja:
+
+1. Buka tab `Pengurus` di `KOMANDO_MASTER`.
+2. Tambah header kolom berikutnya: `Password` lalu `Link PWA`
+   (dalam urutan itu). Biarkan sel data di bawahnya kosong.
+3. Kalau tab `Antrean_Pengurus` belum ada, biarkan — `mintaPengurus_`
+   tetap membuatnya saat permintaan pertama; setelah ada, header-nya
+   divalidasi `setupAllSheets` di run berikutnya.
+4. Jalankan `setupAll()` ulang di editor GAS untuk memastikan validasi
+   lulus.
