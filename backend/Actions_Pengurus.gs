@@ -105,22 +105,39 @@ function reviewPengurus_(payload, sessionToken) {
       const idColumn = kolomPengurus_(tab, 'id anggota');
       const jobColumn = kolomPengurus_(tab, 'jabatan');
       const linkColumn = kolomPengurus_(tab, 'link pwa');
-      if (jobColumn !== idColumn + 1) return { ok: false, error: 'Kolom Jabatan harus setelah ID Anggota.' };
+      // Nama opsional: owner boleh menyisipkan kolom Nama di antara ID
+      // dan Jabatan tanpa memecah logika di sini.
+      var namaColumn = 0;
+      try { namaColumn = kolomPengurus_(tab, 'nama'); } catch (_) {}
+      const nama = String(member.data[1] || '');
+
       const last = Math.max(1, tab.getLastRow());
-      const rows = last > 1 ? tab.getRange(2, idColumn, last - 1, 2).getDisplayValues() : [];
-      const matching = rows.filter(function (row) { return String(row[0]).trim().toUpperCase() === id; });
-      if (matching.length && (matching.length !== 1 || matching[0][1] !== jabatan)) {
-        return { ok: false, error: 'ID sudah tercatat di Pengurus dengan data berbeda.' };
+      const idValues = last > 1 ? tab.getRange(2, idColumn, last - 1, 1).getDisplayValues() : [];
+      const jobValues = last > 1 ? tab.getRange(2, jobColumn, last - 1, 1).getDisplayValues() : [];
+      const matchingIdx = [];
+      idValues.forEach(function (row, i) {
+        if (String(row[0]).trim().toUpperCase() === id) matchingIdx.push(i);
+      });
+      if (matchingIdx.length > 1) return { ok: false, error: 'ID tercatat ganda di Pengurus.' };
+      if (matchingIdx.length === 1 && String(jobValues[matchingIdx[0]][0]).trim() !== jabatan) {
+        return { ok: false, error: 'ID sudah tercatat di Pengurus dengan jabatan berbeda.' };
       }
-      if (!matching.length) {
-        const empty = rows.findIndex(function (row) { return !row[0] && !row[1]; });
+      if (matchingIdx.length === 1 && namaColumn) {
+        // Sinkronkan Nama kalau baris sudah ada tapi kolom Nama kosong.
+        const existingNama = String(tab.getRange(matchingIdx[0] + 2, namaColumn).getDisplayValue()).trim();
+        if (!existingNama) tab.getRange(matchingIdx[0] + 2, namaColumn).setValue(nama);
+      }
+      if (!matchingIdx.length) {
+        const empty = idValues.findIndex(function (row) { return !String(row[0]).trim(); });
         const index = empty < 0 ? last + 1 : empty + 2;
         if (index > tab.getMaxRows()) tab.insertRowAfter(tab.getMaxRows());
         tab.getRange(index, linkColumn).setRichTextValue(
           SpreadsheetApp.newRichTextValue().setText('Masuk · ' + id).setLinkUrl(link).build()
         );
         if (hasNumberColumn_(tab)) tab.getRange(index, 1).setValue(index - 1);
-        tab.getRange(index, idColumn, 1, 2).setValues([[id, jabatan]]);
+        tab.getRange(index, idColumn).setValue(id);
+        tab.getRange(index, jobColumn).setValue(jabatan);
+        if (namaColumn) tab.getRange(index, namaColumn).setValue(nama);
       }
     }
     const status = action === 'approve' ? 'DISETUJUI' : 'DITOLAK';
