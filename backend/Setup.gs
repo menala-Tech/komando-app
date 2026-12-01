@@ -24,8 +24,8 @@ const SHEET_SCHEMAS = {
     widths: [160, 200, 160, 260]
   },
   'Antrean_Pengurus': {
-    headers: ['Waktu', 'ID Anggota', 'Jabatan', 'Status', 'Ditinjau Oleh'],
-    widths: [160, 140, 200, 160, 160]
+    headers: ['Waktu', 'ID Anggota', 'Nama', 'Jabatan', 'Status', 'Ditinjau Oleh'],
+    widths: [160, 140, 200, 200, 160, 160]
   },
   'Anggota_Bike': {
     headers: ['ID', 'Nama', 'NIK', 'WA', 'Alamat', 'TglLahir', 'PlatMotor', 'FotoKTP_URL', 'FotoSelfie_URL', 'Password', 'Status', 'TglGabung', 'FotoProfil_URL'],

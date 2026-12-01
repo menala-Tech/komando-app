@@ -30,8 +30,10 @@ function DaftarInner() {
   const [password2, setPassword2] = useState("");
   const [fotoKtp, setFotoKtp] = useState<string | null>(null);
   const [fotoSelfie, setFotoSelfie] = useState<string | null>(null);
-  const ktpRef = useRef<HTMLInputElement>(null);
-  const selfieRef = useRef<HTMLInputElement>(null);
+  const ktpCamRef = useRef<HTMLInputElement>(null);
+  const ktpGalRef = useRef<HTMLInputElement>(null);
+  const selfieCamRef = useRef<HTMLInputElement>(null);
+  const selfieGalRef = useRef<HTMLInputElement>(null);
 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -214,18 +216,20 @@ function DaftarInner() {
           <div className="kc-foto-pair">
             <FotoPicker
               label="Foto KTP (opsional)"
-              hint="PNG/JPEG, max 5 MB"
+              hint="Kamera belakang untuk KTP"
               preview={fotoKtp}
-              onPick={() => ktpRef.current?.click()}
-              inputRef={ktpRef}
+              cameraRef={ktpCamRef}
+              galeriRef={ktpGalRef}
+              capture="environment"
               onChange={(e) => pickFoto(e, setFotoKtp, "Foto KTP")}
             />
             <FotoPicker
               label="Foto Selfie"
-              hint="Wajah terlihat jelas"
+              hint="Kamera depan, wajah jelas"
               preview={fotoSelfie}
-              onPick={() => selfieRef.current?.click()}
-              inputRef={selfieRef}
+              cameraRef={selfieCamRef}
+              galeriRef={selfieGalRef}
+              capture="user"
               onChange={(e) => pickFoto(e, setFotoSelfie, "Foto Selfie")}
             />
           </div>
@@ -283,35 +287,48 @@ function FotoPicker({
   label,
   hint,
   preview,
-  onPick,
-  inputRef,
+  cameraRef,
+  galeriRef,
+  capture,
   onChange,
 }: {
   label: string;
   hint: string;
   preview: string | null;
-  onPick: () => void;
-  inputRef: React.RefObject<HTMLInputElement | null>;
+  cameraRef: React.RefObject<HTMLInputElement | null>;
+  galeriRef: React.RefObject<HTMLInputElement | null>;
+  capture: "environment" | "user";
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
 }) {
   return (
     <div className="kc-foto-picker">
       <span className="kc-foto-label">{label}</span>
-      <button
-        type="button"
-        onClick={onPick}
-        className="kc-foto-slot"
-        aria-label={`Unggah ${label}`}
-      >
+      <div className="kc-foto-slot" aria-label={`Pratinjau ${label}`}>
         {preview ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={preview} alt={`${label} preview`} />
         ) : (
-          <span className="kc-foto-plus">+ Unggah</span>
+          <span className="kc-foto-plus">Belum ada foto</span>
         )}
-      </button>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginTop: 6 }}>
+        <button type="button" className="kc-role-button" onClick={() => cameraRef.current?.click()}>
+          📷 Kamera
+        </button>
+        <button type="button" className="kc-role-button" onClick={() => galeriRef.current?.click()}>
+          🖼️ Galeri
+        </button>
+      </div>
       <input
-        ref={inputRef}
+        ref={cameraRef}
+        type="file"
+        accept="image/*"
+        capture={capture}
+        onChange={onChange}
+        style={{ display: "none" }}
+      />
+      <input
+        ref={galeriRef}
         type="file"
         accept="image/png,image/webp,image/jpeg"
         onChange={onChange}

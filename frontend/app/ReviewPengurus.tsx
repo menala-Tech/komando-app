@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { callGas } from "@/lib/gas";
 
-type Permintaan = { idAnggota: string; jabatan: string };
+type Permintaan = { idAnggota: string; nama?: string; jabatan: string };
 
 export default function ReviewPengurus({ token }: { token: string }) {
   const [rows, setRows] = useState<Permintaan[] | null>(null);
@@ -48,7 +48,10 @@ export default function ReviewPengurus({ token }: { token: string }) {
       {rows?.length === 0 && !error && <p>Tidak ada permintaan yang menunggu.</p>}
       {rows?.map((row) => (
         <div className="ketua-row" key={row.idAnggota}>
-          <p><strong>{row.idAnggota}</strong> · {row.jabatan}</p>
+          <p>
+            {row.nama ? <><strong>{row.nama}</strong> <span className="kp-id">({row.idAnggota})</span> · {row.jabatan}</>
+              : <><strong>{row.idAnggota}</strong> · {row.jabatan}</>}
+          </p>
           <div className="kc-actions">
             <button type="button" className="kc-role-button" data-tone="green" disabled={busy}
               onClick={() => void review(row.idAnggota, "approve")}>Setujui</button>

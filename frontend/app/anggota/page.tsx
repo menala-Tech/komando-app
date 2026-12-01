@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useAnggota } from "./layout";
 import { formatRupiah } from "@/lib/utils";
+import AcaraBanner from "./AcaraBanner";
 
 export default function DashboardAnggota() {
   const { profil, iuran, fotoProfil, showSample } = useAnggota();
@@ -62,6 +63,8 @@ export default function DashboardAnggota() {
           )}
         </div>
       </section>
+
+      <AcaraBanner />
 
       <div className="kp-grid" aria-label="Ringkasan iuran">
         <div className="kd-glass kp-stat">

@@ -42,14 +42,29 @@ export const metadata: Metadata = {
     capable: true,
     title: "KOMANDO",
     statusBarStyle: "black-translucent",
+    startupImage: ["/apple-touch-icon.png"],
   },
+  icons: {
+    icon: [
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    shortcut: ["/icon-192.png"],
+  },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
   viewportFit: "cover",
-  themeColor: "#f4f8ff",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f4f8ff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0A0507" },
+  ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

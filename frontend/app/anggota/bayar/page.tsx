@@ -31,7 +31,8 @@ export default function BayarPage() {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const galeriRef = useRef<HTMLInputElement>(null);
 
   async function pickFile(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
@@ -168,10 +169,16 @@ export default function BayarPage() {
             />
           </label>
 
-          <input ref={fileRef} type="file" accept="image/png,image/webp,image/jpeg" onChange={pickFile} style={{ display: "none" }} />
-          <button type="button" className="kg-control" data-tone="silver" onClick={() => fileRef.current?.click()}>
-            📎 {preview ? "Ganti bukti" : "Pilih bukti transfer"}
-          </button>
+          <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={pickFile} style={{ display: "none" }} />
+          <input ref={galeriRef} type="file" accept="image/png,image/webp,image/jpeg" onChange={pickFile} style={{ display: "none" }} />
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+            <button type="button" className="kg-control" data-tone="silver" onClick={() => cameraRef.current?.click()}>
+              📷 {preview ? "Foto ulang" : "Foto bukti"}
+            </button>
+            <button type="button" className="kg-control" data-tone="silver" onClick={() => galeriRef.current?.click()}>
+              🖼️ {preview ? "Ganti dari galeri" : "Dari galeri"}
+            </button>
+          </div>
           {preview && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={preview} alt="Pratinjau bukti transfer"

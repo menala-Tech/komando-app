@@ -243,7 +243,14 @@ export default function KetuaPage() {
           <form className="ketua-form" onSubmit={(event) => void saveEvent(event)}>
             <h3>Tambah acara</h3><label>Judul acara<input required maxLength={160} value={eventTitle} onChange={(event) => setEventTitle(event.target.value)} /></label>
             <div className="ketua-form-grid"><label>Tanggal mulai<input type="date" required value={eventStart} onChange={(event) => setEventStart(event.target.value)} /></label><label>Tanggal selesai<input type="date" required min={eventStart || undefined} value={eventEnd} onChange={(event) => setEventEnd(event.target.value)} /></label></div>
-            <label>Poster (PNG/JPEG/WebP, maks. 5 MB)<input type="file" required accept="image/png,image/jpeg,image/webp" onChange={(event) => void chooseEventImage(event)} /></label>
+            <label>Poster (PNG/JPEG/WebP, maks. 5 MB)
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginTop: 4 }}>
+                <input id="poster-cam" type="file" accept="image/*" capture="environment" onChange={(event) => void chooseEventImage(event)} style={{ display: "none" }} />
+                <input id="poster-gal" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => void chooseEventImage(event)} style={{ display: "none" }} />
+                <button type="button" className="kc-role-button" onClick={() => document.getElementById("poster-cam")?.click()}>📷 Kamera</button>
+                <button type="button" className="kc-role-button" onClick={() => document.getElementById("poster-gal")?.click()}>🖼️ Galeri</button>
+              </div>
+            </label>
             {eventImageName && <small>Siap diunggah: {eventImageName}</small>}
             <button type="submit" className="kc-role-button" data-tone="green" disabled={busy !== null}>{busy === "acara" ? "Menyimpan…" : "Simpan acara"}</button>
             <p className="ketua-help">Acara disimpan ke tab Acara dan folder Drive yang sudah ada. Izin Drive tidak diubah dan pengumuman tidak dikirim.</p>

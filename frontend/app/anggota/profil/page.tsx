@@ -19,7 +19,8 @@ import {
 export default function ProfilPage() {
   const { profil, logout, fotoProfil, setFotoProfil, showSample } = useAnggota();
   const isBike = profil.jenis === "Bike";
-  const fileRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const galeriRef = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<string>(
     "Foto profil disimpan privat di Drive Komando. Hanya kamu yang bisa melihat atau mengganti.",
   );
@@ -133,28 +134,41 @@ export default function ProfilPage() {
           <Section title="Foto Profil">
             <div className="kp-foto-card">
               <input
-                ref={fileRef}
+                ref={cameraRef}
                 type="file"
-                id="kp-upload"
+                accept="image/*"
+                capture="user"
+                onChange={handlePick}
+                style={{ display: "none" }}
+              />
+              <input
+                ref={galeriRef}
+                type="file"
                 accept="image/png,image/webp,image/jpeg"
                 onChange={handlePick}
                 style={{ display: "none" }}
               />
-              <button
-                type="button"
-                className="kg-control"
-                data-tone="pink"
-                onClick={() => fileRef.current?.click()}
-                disabled={busy}
-                style={{ width: "100%" }}
-                aria-describedby="kp-foto-status"
-              >
-                {busy
-                  ? "Memproses…"
-                  : fotoProfil
-                    ? "🖼️ Ganti foto profil"
-                    : "📷 Unggah foto profil"}
-              </button>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                <button
+                  type="button"
+                  className="kg-control"
+                  data-tone="pink"
+                  onClick={() => cameraRef.current?.click()}
+                  disabled={busy}
+                  aria-describedby="kp-foto-status"
+                >
+                  {busy ? "…" : "📷 Ambil selfie"}
+                </button>
+                <button
+                  type="button"
+                  className="kg-control"
+                  data-tone="silver"
+                  onClick={() => galeriRef.current?.click()}
+                  disabled={busy}
+                >
+                  🖼️ Dari galeri
+                </button>
+              </div>
               {fotoProfil && (
                 <button
                   type="button"
