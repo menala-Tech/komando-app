@@ -131,6 +131,9 @@ function daftar_(payload) {
   if (!selfieUp.ok) {
     return { ok: false, error: selfieUp.error };
   }
+  function linkRich_(url, label) {
+    return SpreadsheetApp.newRichTextValue().setText(label).setLinkUrl(url).build();
+  }
 
   const result = withLock_(function () {
     const antSh = getSheet_('Antrean');
@@ -166,6 +169,11 @@ function daftar_(payload) {
     anggotaSh.getRange(newRow, 3).setNumberFormat('@').setValue(nik);
     anggotaSh.getRange(newRow, 4).setNumberFormat('@').setValue(wa);
     anggotaSh.getRange(newRow, 10).setRichTextValue(SpreadsheetApp.newRichTextValue().setText(password).build());
+    // Foto KTP (kol 8) & Selfie (kol 9) sebagai hyperlink clickable.
+    try {
+      if (ktpUp.url) anggotaSh.getRange(newRow, 8).setRichTextValue(linkRich_(ktpUp.url, '📷 KTP'));
+      if (selfieUp.url) anggotaSh.getRange(newRow, 9).setRichTextValue(linkRich_(selfieUp.url, '🤳 Selfie'));
+    } catch (_) {}
 
     // Baris kosong di tab Iuran; No fisik ditambahkan oleh helper sheet.
     try {
@@ -315,7 +323,14 @@ function uploadFotoProfil_(payload, sessionToken) {
     // File lama dipertahankan di Drive; hanya tautan aktif yang diganti.
     const sh = getSheet_(found.tabName);
     const file = folder.createFile(blob).setName(filename);
-    sh.getRange(found.row, 13).setValue(file.getUrl());
+    const url = file.getUrl();
+    try {
+      sh.getRange(found.row, 13).setRichTextValue(
+        SpreadsheetApp.newRichTextValue().setText('🖼️ Foto profil').setLinkUrl(url).build()
+      );
+    } catch (_) {
+      sh.getRange(found.row, 13).setValue(url);
+    }
     return { id: file.getId(), mime: mime, bytes: bytes.length };
   });
 
@@ -428,6 +443,7 @@ function uploadBukti_(payload, sessionToken) {
   const result = withLock_(function () {
     const folder = getOrCreateKomandoSubfolder_('Bukti_Bayar/' + yymm);
     const file = folder.createFile(blob);
+    const fileUrl = file.getUrl();
 
     const buktiId = randomToken_(16);
     const jenis = found.tabName === 'Anggota_Bike' ? 'Bike' : 'Car';
@@ -436,11 +452,17 @@ function uploadBukti_(payload, sessionToken) {
     const bulanLabel = BULAN_ID[bulan] + ' ' + tahun;
     sh.appendRow([
       new Date(), sess.idAnggota, found.data[1], jenis,
-      bulanLabel, nominal, file.getUrl(), 'PENDING', '', '',
+      bulanLabel, nominal, fileUrl, 'PENDING', '', '',
       String(payload.catatan || ''), buktiId
     ]);
     // Kolom E (Bulan) perlu dipaksa teks: Sheet auto-convert "November 2026" → Date.
     sh.getRange(row, 5).setNumberFormat('@').setValue(bulanLabel);
+    // Bukti_URL (kolom G) sebagai hyperlink clickable, bukan teks biasa.
+    try {
+      sh.getRange(row, 7).setRichTextValue(
+        SpreadsheetApp.newRichTextValue().setText('📎 Lihat bukti').setLinkUrl(fileUrl).build()
+      );
+    } catch (_) {}
     return { buktiId: buktiId, fileId: file.getId() };
   });
 

@@ -53,8 +53,16 @@ const ACTION_ROUTES = {
   // Maintenance (admin/ketua trigger manual)
   'triggerRebuildDashboardCache': triggerRebuildDashboardCache_,
   'migrasiPasswordKePlaintext': migrasiPasswordKePlaintextAction_,
-  'kunciSpreadsheet': kunciSpreadsheetAction_
+  'kunciSpreadsheet': kunciSpreadsheetAction_,
+  'migrasiIuran': migrasiIuranAction_
 };
+
+function migrasiIuranAction_(payload, sessionToken) {
+  const sess = requireRole_(sessionToken, ['admin', 'ketua']);
+  const out = migrasiIuranKeNominalCore_();
+  logAudit_(sess.idAnggota, 'MIGRASI_IURAN_NOMINAL', 'manual', out);
+  return { ok: true, data: out };
+}
 
 function triggerRebuildDashboardCache_(payload, sessionToken) {
   const sess = requireRole_(sessionToken, ['admin', 'ketua']);
@@ -78,7 +86,7 @@ function kunciSpreadsheetAction_(payload, sessionToken) {
   return { ok: true, data: out };
 }
 
-const _BUILD_SIG = 'MYBUILD-01DES-V16-PENGURUS-NAMA';
+const _BUILD_SIG = 'MYBUILD-01DES-V17-IURAN-KEUANGAN-LINK';
 
 function doPost(e) {
   try {

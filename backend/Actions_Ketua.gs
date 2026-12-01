@@ -140,6 +140,13 @@ function uploadAcara_(payload, sessionToken) {
   const sh = getSheet_('Acara');
   const result = withLock_(function () {
     sh.appendRow([judul, gambarUrl, mulai, selesai, sess.idAnggota, true]);
+    const row = sh.getLastRow();
+    // GambarURL (kol 2) jadi hyperlink supaya admin bisa buka poster langsung.
+    try {
+      sh.getRange(row, 2).setRichTextValue(
+        SpreadsheetApp.newRichTextValue().setText('🖼️ Lihat poster').setLinkUrl(gambarUrl).build()
+      );
+    } catch (_) {}
     return { judul: judul, gambarUrl: gambarUrl, tglMulai: mulai.toISOString(), tglSelesai: selesai.toISOString() };
   });
   logAudit_(sess.idAnggota, 'UPLOAD_ACARA', judul, { tglMulai: mulaiRaw, tglSelesai: selesaiRaw });

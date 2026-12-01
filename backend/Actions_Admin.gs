@@ -141,6 +141,8 @@ function verifyBukti_(payload, sessionToken) {
         const bIdx = period ? period.bulan : -1;
 
         const newStatus = action === 'APPROVE' ? 'DIVERIFIKASI' : 'DITOLAK';
+        const nama = String(vals[i][2] || '');
+        const buktiUrl = String(vals[i][6] || '');
         // Pastikan target iuran ada sebelum bukti berubah status. Jangan
         // mengonfirmasi pembayaran bila centang Bike/Car tidak bisa ditulis.
         if (action === 'APPROVE') {
@@ -160,12 +162,42 @@ function verifyBukti_(payload, sessionToken) {
           // jumlah uang yang benar-benar diverifikasi, bukan sekadar TRUE.
           const nominalBukti = Number(vals[i][5] || getConfigValue_('nominalIuranFlat') || 50000);
           iuranSh.getRange(idx + 2, bulanCol).setValue(nominalBukti);
+          iuranSh.getRange(idx + 2, bulanCol).setNumberFormat('#,##0');
+
+          // Sinkron ke tab Keuangan sebagai Pemasukan kategori Iuran.
+          // Guard idempoten: cari BuktiID di kolom Keterangan supaya satu
+          // bukti tidak dicatat dua kali meski action dipanggil ulang.
+          try {
+            const buktiId = String(vals[i][11] || '');
+            const marker = 'BuktiID:' + buktiId;
+            const keuSh = getSheet_('Keuangan');
+            const keuLast = keuSh.getLastRow();
+            let already = false;
+            if (keuLast >= 2 && buktiId) {
+              const ketCol = keuSh.getRange(2, 5, keuLast - 1, 1).getValues().flat();
+              already = ketCol.some(function (v) { return String(v || '').indexOf(marker) >= 0; });
+            }
+            if (!already) {
+              const keterangan = 'Iuran ' + jenis + ' ' + BULAN_ID[bIdx] + ' ' + period.tahun +
+                ' — ' + nama + ' (' + idAnggota + ') [' + marker + ']';
+              keuSh.appendRow([new Date(), 'Masuk', 'Iuran', nominalBukti, keterangan, sess.idAnggota]);
+            }
+          } catch (errKeu) { logError_('verifyBukti_ sync keuangan', errKeu); }
         }
 
         sh.getRange(row, 8).setValue(newStatus);
         sh.getRange(row, 9).setValue(sess.idAnggota);
         sh.getRange(row, 10).setValue(new Date());
         if (alasan) sh.getRange(row, 11).setValue(alasan);
+
+        // Jadikan sel Bukti_URL hyperlink supaya admin bisa klik langsung.
+        if (buktiUrl) {
+          try {
+            sh.getRange(row, 7).setRichTextValue(
+              SpreadsheetApp.newRichTextValue().setText('📎 Lihat bukti').setLinkUrl(buktiUrl).build()
+            );
+          } catch (_) {}
+        }
 
         return { ok: true, status: newStatus, idAnggota: idAnggota, bulanIdx: bIdx };
       }
