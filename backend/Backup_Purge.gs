@@ -172,6 +172,18 @@ function archiveAnggotaKeluar_() {
  * Idempoten — aman dijalankan berkali-kali. Tanggal entri Keuangan
  * memakai VerifiedAt bila ada, fallback ke Timestamp upload.
  */
+/**
+ * Wrapper publik supaya `sinkronKeuanganDariBukti_` bisa dijalankan
+ * dari dropdown Run di editor GAS (fungsi dengan underscore trailing
+ * tidak muncul di dropdown).
+ */
+function sinkronKeuangan() {
+  const out = sinkronKeuanganDariBukti_();
+  try { rebuildDashboardCache(); } catch (_) {}
+  console.log('Sinkron Keuangan selesai: ' + JSON.stringify(out));
+  return out;
+}
+
 function sinkronKeuanganDariBukti_() {
   const buktiSh = getSheet_('Bukti');
   const keuSh = getSheet_('Keuangan');
