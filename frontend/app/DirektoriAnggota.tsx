@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { listAnggota, type AnggotaRow } from "@/lib/gas";
+import { listAnggota, nonaktifkanAnggota, type AnggotaRow } from "@/lib/gas";
 
 type Jenis = "Bike" | "Car" | "Semua";
 type Status = "AKTIF" | "NONAKTIF" | "KELUAR" | "Semua";
@@ -14,6 +14,9 @@ export default function DirektoriAnggota({ token }: { token: string }) {
   const [jenis, setJenis] = useState<Jenis>("Semua");
   const [status, setStatus] = useState<Status>("AKTIF");
 
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string>("");
+
   const load = useCallback(async () => {
     setBusy(true); setErr(""); setRows(null);
     const r = await listAnggota(token, { jenis, status });
@@ -21,6 +24,27 @@ export default function DirektoriAnggota({ token }: { token: string }) {
     if (!r.ok || !r.data) { setErr(r.error || "Gagal memuat"); setRows([]); return; }
     setRows(r.data);
   }, [token, jenis, status]);
+
+  async function ubahStatus(row: AnggotaRow, next: "NONAKTIF" | "KELUAR" | "AKTIF") {
+    const labelAksi = next === "AKTIF" ? "mengaktifkan kembali" : next === "KELUAR" ? "mengeluarkan" : "menonaktifkan";
+    const needAlasan = next !== "AKTIF";
+    let alasan = "";
+    if (needAlasan) {
+      const a = window.prompt(`Alasan ${labelAksi} ${row.nama} (${row.idAnggota}):`, "");
+      if (a == null) return; // cancel
+      alasan = a.trim();
+      if (alasan.length < 5) { alert("Alasan minimal 5 karakter."); return; }
+    } else {
+      if (!window.confirm(`Aktifkan kembali ${row.nama} (${row.idAnggota})?`)) return;
+    }
+    setBusyId(row.idAnggota); setNotice("");
+    const r = await nonaktifkanAnggota(token, { idAnggota: row.idAnggota, status: next, alasan });
+    setBusyId(null);
+    if (!r.ok || !r.data) { setNotice(`❌ ${r.error || "Gagal ubah status"}`); return; }
+    const sesi = r.data.sesiDicabut || 0;
+    setNotice(`✅ ${r.data.nama} → ${r.data.status}${sesi ? ` · ${sesi} sesi PWA dicabut` : ""}.`);
+    await load();
+  }
 
   useEffect(() => { void load(); }, [load]);
 
@@ -61,6 +85,7 @@ export default function DirektoriAnggota({ token }: { token: string }) {
       </div>
 
       {err && <p role="alert" style={{ color: "var(--bad)" }}>{err}</p>}
+      {notice && <p role="status" style={{ fontSize: 12, padding: 8, borderRadius: 8, background: "var(--surface)" }}>{notice}</p>}
       {busy && <p role="status">Memuat…</p>}
       {!busy && rows && (
         <p style={{ fontSize: 12, color: "var(--muted)", margin: "4px 0 10px" }}>
@@ -80,6 +105,7 @@ export default function DirektoriAnggota({ token }: { token: string }) {
                 <th style={cellTh}>Plat</th>
                 <th style={cellTh}>Status</th>
                 <th style={cellTh}>Jabatan</th>
+                <th style={cellTh}>Aksi</th>
               </tr>
             </thead>
             <tbody>
@@ -94,6 +120,22 @@ export default function DirektoriAnggota({ token }: { token: string }) {
                     <span data-state={r.status === "AKTIF" ? "ok" : "warn"}>{r.status}</span>
                   </td>
                   <td style={cellTd}>{r.jabatan || "—"}</td>
+                  <td style={cellTd}>
+                    {r.status === "AKTIF" ? (
+                      <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                        <button type="button" className="kc-role-button" data-tone="warn" style={btnMini}
+                          disabled={busyId === r.idAnggota}
+                          onClick={() => void ubahStatus(r, "NONAKTIF")}>Non-aktif</button>
+                        <button type="button" className="kc-role-button" data-tone="danger" style={btnMini}
+                          disabled={busyId === r.idAnggota}
+                          onClick={() => void ubahStatus(r, "KELUAR")}>Keluar</button>
+                      </div>
+                    ) : (
+                      <button type="button" className="kc-role-button" data-tone="green" style={btnMini}
+                        disabled={busyId === r.idAnggota}
+                        onClick={() => void ubahStatus(r, "AKTIF")}>Aktifkan</button>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -106,3 +148,4 @@ export default function DirektoriAnggota({ token }: { token: string }) {
 
 const cellTh: React.CSSProperties = { padding: "8px 6px", fontSize: 11, textTransform: "uppercase", letterSpacing: "0.04em" };
 const cellTd: React.CSSProperties = { padding: "8px 6px", verticalAlign: "top" };
+const btnMini: React.CSSProperties = { padding: "4px 8px", fontSize: 11, borderRadius: 6 };

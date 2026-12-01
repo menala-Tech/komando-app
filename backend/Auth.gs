@@ -26,7 +26,22 @@ function verifySession_(sessionToken) {
     if (row[0] === sessionToken) {
       const expiry = new Date(row[3]);
       if (expiry < new Date()) return null;
-      return { idAnggota: row[1], role: row[2], expiry };
+      const idAnggota = row[1];
+      const role = row[2];
+      // Guard status: kalau akun sudah NONAKTIF/KELUAR, cabut sesi
+      // walau token belum kadaluarsa. Lookup findAnggota_ sekali per
+      // request — cukup ringan untuk skala Komando.
+      try {
+        const found = findAnggota_(idAnggota);
+        if (!found) return null;
+        const status = String(found.data[10] || '').toUpperCase();
+        if (status && status !== 'AKTIF') {
+          // Hapus token supaya tidak bisa dipakai lagi tanpa login ulang.
+          try { revokeSession_(sessionToken); } catch (_) {}
+          return null;
+        }
+      } catch (_) { /* best-effort; jangan kunci akses kalau lookup gagal */ }
+      return { idAnggota: idAnggota, role: role, expiry: expiry };
     }
   }
   return null;

@@ -312,6 +312,17 @@ export async function listPengurus(sessionToken: string) {
   return callGas<PengurusRow[]>("listPengurus", {}, sessionToken);
 }
 
+export async function nonaktifkanAnggota(
+  sessionToken: string,
+  payload: { idAnggota: string; status: "AKTIF" | "NONAKTIF" | "KELUAR"; alasan?: string },
+) {
+  return callGas<{ idAnggota: string; status: string; nama: string; sesiDicabut: number }>(
+    "nonaktifkanAnggota",
+    payload,
+    sessionToken,
+  );
+}
+
 /* ---- Dashboard (admin|ketua) ---- */
 
 export type DashboardCache = {

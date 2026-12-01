@@ -221,18 +221,45 @@ function nonaktifkanAnggota_(payload, sessionToken) {
   if (statusBaru !== 'NONAKTIF' && statusBaru !== 'KELUAR' && statusBaru !== 'AKTIF') {
     return { ok: false, error: 'status harus AKTIF/NONAKTIF/KELUAR' };
   }
+  // Admin tidak boleh menonaktifkan dirinya sendiri (anti kunci diri).
+  if (id === sess.idAnggota && statusBaru !== 'AKTIF') {
+    return { ok: false, error: 'Tidak bisa menonaktifkan akun yang sedang login.' };
+  }
 
   const result = withLock_(function () {
     const found = findAnggota_(id);
     if (!found) return { ok: false, error: 'Anggota tidak ditemukan' };
     const sh = getSheet_(found.tabName);
     sh.getRange(found.row, 11).setValue(statusBaru); // kolom logis 11 = Status
-    return { ok: true, tabName: found.tabName, nama: found.data[1] };
+
+    // Revoke semua sesi aktif milik anggota tsb supaya PWA langsung
+    // menolak request berikutnya meski token belum kadaluarsa 7 hari.
+    var sesiDicabut = 0;
+    if (statusBaru !== 'AKTIF') {
+      try {
+        const shTok = getSheet_('Token');
+        const lastT = shTok.getLastRow();
+        if (lastT >= 2) {
+          const rows = shTok.getRange(2, 1, lastT - 1, 5).getValues();
+          for (var i = rows.length - 1; i >= 0; i--) {
+            if (String(rows[i][1]).toUpperCase() === id) {
+              shTok.deleteRow(i + 2);
+              sesiDicabut++;
+            }
+          }
+          if (sesiDicabut > 0) renumberDisplayNo_('Token');
+        }
+      } catch (errT) { logError_('nonaktifkanAnggota revoke', errT); }
+    }
+
+    return { ok: true, tabName: found.tabName, nama: found.data[1], sesiDicabut: sesiDicabut };
   });
   if (!result.ok) return result;
 
-  logAudit_(sess.idAnggota, 'SET_STATUS_ANGGOTA', id, { status: statusBaru, alasan: alasan, tab: result.tabName });
-  return { ok: true, data: { idAnggota: id, status: statusBaru, nama: result.nama } };
+  logAudit_(sess.idAnggota, 'SET_STATUS_ANGGOTA', id, {
+    status: statusBaru, alasan: alasan, tab: result.tabName, sesiDicabut: result.sesiDicabut
+  });
+  return { ok: true, data: { idAnggota: id, status: statusBaru, nama: result.nama, sesiDicabut: result.sesiDicabut } };
 }
 
 function getListBelumBayar_(payload, sessionToken) {
